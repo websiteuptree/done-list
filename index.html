@@ -431,6 +431,9 @@ table { border-collapse: collapse; width: 100%; }
 .o-shot .o-btns button.ok { background: #2E9E5B; color: #fff; border-color: #2E9E5B; }
 .o-shot .o-btns button.danger { color: var(--bad); }
 .o-shot .o-msg { font-size: 12px; color: var(--muted); }
+.o-toast { position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 12px); background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; z-index: 950; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+.o-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.o-toast::before { content: "✓ "; color: #6EE7A0; }
 .list td a { font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) { .bar-fill { transition: width .35s ease; } .card { transition: box-shadow .2s; } }
 
@@ -1223,8 +1226,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       <div class="group plain" id="outForm">
         <div class="step"><label class="lbl" for="oDate">要几号拿到图<small>会先查那天 inhouse 还有没有位子</small></label><div class="ctl"><input type="date" id="oDate" class="date-in"><div class="tip" id="oFree" hidden></div></div></div>
         <div class="step"><div class="lbl">外包给</div><div class="ctl"><div class="chips" id="oOutside" role="group" aria-label="外包给谁"></div></div></div>
-        <div class="step"><label class="lbl" for="oMarketer">Marketer</label><div class="ctl"><input type="text" id="oMarketer" maxlength="40" autocomplete="off" placeholder="你的名字"></div></div>
-        <div class="step"><label class="lbl" for="oCase">Case Name</label><div class="ctl"><input type="text" id="oCase" maxlength="80" autocomplete="off" placeholder="例如：YIHETANG"></div></div>
+        <div class="step"><label class="lbl" for="oMarketer">Marketer</label><div class="ctl"><input type="text" id="oMarketer" maxlength="40" autocomplete="off" placeholder="你的名字" list="oMkList"><datalist id="oMkList"></datalist></div></div>
+        <div class="step"><label class="lbl" for="oCase">Case Name</label><div class="ctl"><input type="text" id="oCase" maxlength="80" autocomplete="off" placeholder="例如：YIHETANG" list="oCaseList"><datalist id="oCaseList"></datalist></div></div>
         <div class="step"><div class="lbl">Design 类型</div><div class="ctl"><div class="chips" role="group" aria-label="Design 类型">
           <button type="button" class="chip otype" data-t="单图" aria-pressed="true">单图</button>
           <button type="button" class="chip otype" data-t="单图 Language" aria-pressed="false">单图 Language</button>
@@ -2511,7 +2514,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   }
   function renderOut(d) {
     if (d.month !== state.oMonth) return;
-    state.oData = d;
+    state.oData = d; fillOutLists();
     const all = (d.rows || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
     const nOf = (r) => Math.max(1, Number(r.qty) || 1);
     const rows = all;
@@ -2580,6 +2583,19 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       body.appendChild(tr);
     });
   }
+  function oToast(t) {
+    const n = el("div", { class: "o-toast", role: "status" }, t); document.body.appendChild(n);
+    requestAnimationFrame(() => n.classList.add("on"));
+    setTimeout(() => { n.classList.remove("on"); setTimeout(() => n.remove(), 300); }, 1800);
+  }
+  // Outsource form: Marketer and Case Name suggest names already used (lists from the sheet + this month's outsource jobs)
+  function fillOutLists() {
+    const uniq = (arr) => { const seen = {}; return arr.map((x) => String(x || "").trim()).filter((x) => { const k = x.toLowerCase(); if (!x || seen[k]) return false; seen[k] = 1; return true; }).sort((a, b) => a.localeCompare(b)); };
+    const rows = (state.oData && state.oData.rows) || [];
+    const fill = (id, arr) => { const dl = $(id); dl.textContent = ""; uniq(arr).forEach((x) => dl.appendChild(el("option", { value: x }))); };
+    fill("oMkList", (state.marketers || []).concat(rows.map((r) => r.marketer)));
+    fill("oCaseList", (state.clients || []).concat(rows.map((r) => r.client)));
+  }
   // Claim screenshot dialog: paste (Ctrl+V), drop or pick a file; shrunk to a ~900px JPG before upload
   function shrinkImage(file) {
     return new Promise((resolve, reject) => {
@@ -2617,9 +2633,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         let d = data !== undefined ? await call("outShot", { id: cur.id, data: data }) : null;
         if (approve !== undefined) d = await call("outApprove", { id: cur.id, on: approve });
         cacheSet("o:" + d.month, d); renderOut(d);
-        cur = (d.rows || []).find((x) => x.id === cur.id) || cur; pending = null;
-        if (data === "") { close(); return; }
-        msg.textContent = "已保存"; paint();
+        close();
+        oToast(data === "" ? "截图已删除" : data !== undefined ? (approve ? "已保存并批准" : "已保存") : (approve ? "已批准" : "已取消批准"));
       } catch (e) { msg.textContent = errMsg(e); paint(); }
     };
     const paint = () => {
@@ -3805,7 +3820,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     if (state.viewer) {
       $("brandLabel").textContent = "Creative Team Slot List";
       $("vOut").hidden = false; $("vAvail").hidden = false;
-      state.marketers = d.marketers || []; state.aliases = d.aliases || {};
+      state.marketers = d.marketers || []; state.clients = d.clients || []; state.aliases = d.aliases || {};
       ["vDaily", "vMine", "vVideo", "vProfile", "vCal", "vStats", "vList", "vTeam", "teamBtn", "driveRootBtn"].forEach((id) => { const x = $(id); if (x) x.hidden = true; });
       document.querySelector("header.band").hidden = true;
       state.designers = d.designers || [];
