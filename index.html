@@ -403,6 +403,16 @@ table { border-collapse: collapse; width: 100%; }
 .list td.q { font-weight: 800; text-align: right; }
 .list td.d { white-space: nowrap; color: var(--muted); }
 .list td.note { color: var(--muted); max-width: 300px; overflow-wrap: anywhere; }
+.o-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 12px; }
+.o-tools .chips { gap: 6px; }
+.o-tools .chip { padding: 5px 12px; font-size: 13px; }
+.o-tools input { flex: 1 1 200px; max-width: 300px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 13px; background: var(--field); }
+.list th.o-okh, .list td.o-okc { width: 56px; text-align: center; }
+.o-ok { width: 18px; height: 18px; accent-color: #2E9E5B; cursor: pointer; vertical-align: middle; }
+.o-ok:disabled { cursor: wait; }
+.o-okt { color: #2E9E5B; font-weight: 700; }
+.o-when { display: block; color: var(--muted); font-size: 11px; line-height: 1.2; margin-top: 2px; }
+.list tr.o-done td { background: rgba(46, 158, 91, .07); }
 .list td a { font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) { .bar-fill { transition: width .35s ease; } .card { transition: box-shadow .2s; } }
 
@@ -1217,7 +1227,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         <div class="monthnav"><button type="button" id="oPrev" aria-label="上个月">‹</button><b id="oMonth">—</b><button type="button" id="oNext" aria-label="下个月">›</button></div>
       </div>
       <p class="help" id="oSummary" style="margin:0 0 10px"></p>
-      <div class="scroll"><table class="list"><thead><tr><th>要图日期</th><th>外包给</th><th>Marketer</th><th>Case Name</th><th>Design 类型</th><th>数量</th><th>为什么外包</th><th>备注</th><th></th></tr></thead><tbody id="oBody"></tbody></table></div>
+      <div class="o-tools" id="oTools" hidden><div class="chips" id="oFDes" role="group" aria-label="外包给"></div><div class="chips" id="oFSt" role="group" aria-label="批准状态"></div><input type="search" id="oSearch" placeholder="搜 Case Name 或 Marketer" autocomplete="off"></div>
+      <div class="scroll"><table class="list"><thead><tr><th class="o-okh">已批</th><th>要图日期</th><th>外包给</th><th>Marketer</th><th>Case Name</th><th>Design 类型</th><th>数量</th><th>为什么外包</th><th>备注</th><th></th></tr></thead><tbody id="oBody"></tbody></table></div>
       <p class="empty" id="oEmpty" hidden>这个月还没有 Outsource 记录。</p>
     </div>
   </section>
@@ -2482,16 +2493,50 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   }
   function renderOut(d) {
     if (d.month !== state.oMonth) return;
-    const rows = (d.rows || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+    state.oData = d;
+    const all = (d.rows || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
     const nOf = (r) => Math.max(1, Number(r.qty) || 1);
+    const rows = all;
     const byType = {}; rows.forEach((r) => { byType[r.type] = (byType[r.type] || 0) + nOf(r); });
     $("oListTitle").textContent = monthLabel(state.oMonth) + " Outsource 记录";
     const per = {}; rows.forEach((r) => { per[r.designer] = (per[r.designer] || 0) + nOf(r); });
     $("oSummary").textContent = rows.length ? "共 " + rows.length + " 笔、" + rows.reduce((s, r) => s + nOf(r), 0) + " 个 task · " + ["单图", "单图 Language", "多图", "多图 Language", "AB TEST"].filter((t) => byType[t]).map((t) => t + " " + byType[t]).join(" · ") + " · " + Object.keys(per).map((k) => k + " " + per[k]).join(" · ") : "";
-    $("oEmpty").hidden = rows.length > 0;
+    // Claim check: who approved what, plus filters to find each job in the outsourcer's claim report
+    const done = all.filter((r) => r.approvedAt);
+    if (all.length) $("oSummary").appendChild(el("span", { class: "o-okt", style: "margin-left:10px" }, "已批 " + done.length + " / " + all.length + " 笔（" + done.reduce((s, r) => s + nOf(r), 0) + " / " + all.reduce((s, r) => s + nOf(r), 0) + " 个 task）"));
+    $("oTools").hidden = !all.length;
+    const chipRow = (box, items, cur, set) => {
+      box.textContent = "";
+      items.forEach(([v, label]) => { const b = el("button", { type: "button", class: "chip", "aria-pressed": String(v === cur) }, label); b.addEventListener("click", () => { set(v); renderOut(state.oData); }); box.appendChild(b); });
+    };
+    const desNames = [...new Set(all.map((r) => r.designer))];
+    if (state.oFDes && desNames.indexOf(state.oFDes) < 0) state.oFDes = "";
+    chipRow($("oFDes"), [["", "全部人"]].concat(desNames.map((n) => [n, n + " " + all.filter((r) => r.designer === n).length])), state.oFDes || "", (v) => { state.oFDes = v; });
+    const pool = all.filter((r) => !state.oFDes || r.designer === state.oFDes);
+    chipRow($("oFSt"), [["", "全部"], ["todo", "未批 " + pool.filter((r) => !r.approvedAt).length], ["done", "已批 " + pool.filter((r) => r.approvedAt).length]], state.oFSt || "", (v) => { state.oFSt = v; });
+    const q = (state.oQ || "").trim().toLowerCase();
+    const shown = pool.filter((r) => (!state.oFSt || (state.oFSt === "done") === !!r.approvedAt) && (!q || (r.client + " " + r.marketer).toLowerCase().indexOf(q) >= 0));
+    $("oEmpty").hidden = shown.length > 0;
+    $("oEmpty").textContent = all.length ? "没有符合的记录。" : "这个月还没有 Outsource 记录。";
     const body = $("oBody"); body.textContent = "";
-    rows.forEach((r) => {
-      const tr = el("tr");
+    shown.forEach((r) => {
+      const tr = el("tr", r.approvedAt ? { class: "o-done" } : null);
+      const ok = el("td", { class: "o-okc" });
+      const when = r.approvedAt ? new Date(r.approvedAt) : null;
+      const whenTxt = when ? (when.getDate() + "/" + (when.getMonth() + 1)) : "";
+      if (canManage()) {
+        const cb = el("input", { type: "checkbox", class: "o-ok", "aria-label": "批准 " + r.client + " 的 claim" });
+        cb.checked = !!r.approvedAt;
+        cb.title = r.approvedAt ? (r.approvedBy || "") + " " + whenTxt + " 批准" : "勾选＝claim 已核对、批准";
+        cb.addEventListener("change", async () => {
+          cb.disabled = true;
+          try { const nd = await call("outApprove", { id: r.id, on: cb.checked }); cacheSet("o:" + nd.month, nd); renderOut(nd); }
+          catch (e) { cb.checked = !cb.checked; cb.disabled = false; alert(errMsg(e)); }
+        });
+        ok.appendChild(cb);
+      } else if (r.approvedAt) ok.appendChild(el("span", { class: "o-okt" }, "✓"));
+      if (whenTxt) ok.appendChild(el("span", { class: "o-when" }, whenTxt));
+      tr.appendChild(ok);
       tr.appendChild(el("td", { class: "d num" }, (r.date || "").slice(5)));
       tr.appendChild(el("td", null, r.designer));
       tr.appendChild(el("td", null, r.marketer));
@@ -2515,6 +2560,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       body.appendChild(tr);
     });
   }
+  $("oSearch").addEventListener("input", () => { state.oQ = $("oSearch").value; if (state.oData) renderOut(state.oData); });
   $("oPrev").addEventListener("click", () => { state.oMonth = shiftMonth(state.oMonth || today().slice(0, 7), -1); loadOut(); });
   $("oNext").addEventListener("click", () => { state.oMonth = shiftMonth(state.oMonth || today().slice(0, 7), 1); loadOut(); });
   function oStatus(m, k) { $("oStatus").textContent = m; $("oStatus").className = "status" + (k ? " " + k : ""); }
