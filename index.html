@@ -413,6 +413,24 @@ table { border-collapse: collapse; width: 100%; }
 .o-okt { color: #2E9E5B; font-weight: 700; }
 .o-when { display: block; color: var(--muted); font-size: 11px; line-height: 1.2; margin-top: 2px; }
 .list tr.o-done td { background: rgba(46, 158, 91, .07); }
+.list th.o-okh, .list td.o-okc { width: 76px; }
+.o-okc .o-cell { display: inline-flex; align-items: center; gap: 6px; }
+.o-cam { border: 1px dashed var(--line); background: none; border-radius: 6px; width: 26px; height: 22px; padding: 0; font-size: 12px; line-height: 1; color: var(--muted); cursor: pointer; }
+.o-cam.has { border-style: solid; border-color: #2E9E5B; color: #2E9E5B; background: rgba(46, 158, 91, .08); }
+.o-shot-bg { position: fixed; inset: 0; background: rgba(20, 20, 20, .45); z-index: 900; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.o-shot { background: #fff; border-radius: 16px; width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }
+.o-shot h3 { margin: 0 0 2px; font-size: 16px; }
+.o-shot .o-sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+.o-drop { border: 2px dashed var(--line); border-radius: 12px; min-height: 180px; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 13px; padding: 12px; outline: none; }
+.o-drop:focus, .o-drop.over { border-color: #2E9E5B; color: #2E9E5B; }
+.o-drop img { max-width: 100%; max-height: 60vh; border-radius: 6px; display: block; margin: 0 auto; }
+.o-shot .o-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; align-items: center; }
+.o-shot .o-btns .grow { flex: 1; }
+.o-shot .o-btns button { border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--field); cursor: pointer; }
+.o-shot .o-btns button.main { background: var(--ink); color: #fff; border-color: var(--ink); }
+.o-shot .o-btns button.ok { background: #2E9E5B; color: #fff; border-color: #2E9E5B; }
+.o-shot .o-btns button.danger { color: var(--bad); }
+.o-shot .o-msg { font-size: 12px; color: var(--muted); }
 .list td a { font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) { .bar-fill { transition: width .35s ease; } .card { transition: box-shadow .2s; } }
 
@@ -2533,7 +2551,9 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
           try { const nd = await call("outApprove", { id: r.id, on: cb.checked }); cacheSet("o:" + nd.month, nd); renderOut(nd); }
           catch (e) { cb.checked = !cb.checked; cb.disabled = false; alert(errMsg(e)); }
         });
-        ok.appendChild(cb);
+        const cam = el("button", { type: "button", class: "o-cam" + (r.shotId ? " has" : ""), title: r.shotId ? "看 claim 截图" : "放 claim 截图（可以 Ctrl+V 贴上）", "aria-label": (r.shotId ? "看 " : "放 ") + r.client + " 的 claim 截图" }, r.shotId ? "📷" : "＋");
+        cam.addEventListener("click", () => openShot(r));
+        const wrap = el("span", { class: "o-cell" }); wrap.appendChild(cb); wrap.appendChild(cam); ok.appendChild(wrap);
       } else if (r.approvedAt) ok.appendChild(el("span", { class: "o-okt" }, "✓"));
       if (whenTxt) ok.appendChild(el("span", { class: "o-when" }, whenTxt));
       tr.appendChild(ok);
@@ -2559,6 +2579,68 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       tr.appendChild(act);
       body.appendChild(tr);
     });
+  }
+  // Claim screenshot dialog: paste (Ctrl+V), drop or pick a file; shrunk to a ~900px JPG before upload
+  function shrinkImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("读不到这张图")); };
+      img.src = url;
+    });
+  }
+  function openShot(r) {
+    const bg = el("div", { class: "o-shot-bg" }), box = el("div", { class: "o-shot", role: "dialog", "aria-modal": "true", "aria-label": "Claim 截图" });
+    box.appendChild(el("h3", null, r.client));
+    box.appendChild(el("div", { class: "o-sub" }, (r.date || "").slice(5) + "　外包给 " + r.designer + "　Marketer " + r.marketer + "　" + r.type));
+    const drop = el("div", { class: "o-drop", tabindex: "0" }, r.shotId ? "载入截图中…" : "在这里按 Ctrl+V 贴上截图，或把图拖进来");
+    const file = el("input", { type: "file", accept: "image/*", hidden: "" });
+    const msg = el("span", { class: "o-msg grow" });
+    const btns = el("div", { class: "o-btns" });
+    let pending = null, cur = r;
+    const close = () => { document.removeEventListener("paste", onPaste); document.removeEventListener("keydown", onKey); bg.remove(); };
+    const show = (src) => { drop.textContent = ""; const im = el("img", { alt: "claim 截图" }); im.src = src; drop.appendChild(im); };
+    const take = async (f) => {
+      if (!f || !/^image\//.test(f.type)) { msg.textContent = "这不是图片。"; return; }
+      try { pending = await shrinkImage(f); show(pending); msg.textContent = "约 " + Math.round(pending.length * 0.75 / 1024) + " KB，按「保存」"; paint(); } catch (e) { msg.textContent = e.message; }
+    };
+    const onPaste = (e) => { const it = [...(e.clipboardData || {}).items || []].find((x) => x.type.indexOf("image") === 0); if (it) { e.preventDefault(); take(it.getAsFile()); } };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    const save = async (data, approve) => {
+      msg.textContent = "保存中…"; btns.querySelectorAll("button").forEach((b) => b.disabled = true);
+      try {
+        let d = data !== undefined ? await call("outShot", { id: cur.id, data: data }) : null;
+        if (approve !== undefined) d = await call("outApprove", { id: cur.id, on: approve });
+        cacheSet("o:" + d.month, d); renderOut(d);
+        cur = (d.rows || []).find((x) => x.id === cur.id) || cur; pending = null;
+        if (data === "") { close(); return; }
+        msg.textContent = "已保存"; paint();
+      } catch (e) { msg.textContent = errMsg(e); paint(); }
+    };
+    const paint = () => {
+      btns.textContent = ""; btns.appendChild(msg);
+      const b = (label, cls, fn) => { const x = el("button", { type: "button", class: cls || "" }, label); x.addEventListener("click", fn); btns.appendChild(x); };
+      b(pending || !cur.shotId ? "选文件" : "换一张", "", () => file.click());
+      if (cur.shotId && !pending) b("删除截图", "danger", () => { if (confirm("删掉这张截图？")) save(""); });
+      if (pending) b("保存", "main", () => save(pending));
+      if (pending && !cur.approvedAt) b("保存并批准", "ok", () => save(pending, true));
+      if (!pending && cur.shotId) b(cur.approvedAt ? "取消批准" : "批准这笔", cur.approvedAt ? "" : "ok", () => save(undefined, !cur.approvedAt));
+      b("关闭", "", close);
+    };
+    file.addEventListener("change", () => take(file.files[0]));
+    drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); take(e.dataTransfer.files[0]); });
+    bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
+    document.addEventListener("paste", onPaste); document.addEventListener("keydown", onKey);
+    box.appendChild(drop); box.appendChild(file); box.appendChild(btns); bg.appendChild(box); document.body.appendChild(bg);
+    paint(); drop.focus();
+    if (r.shotId) call("outShotGet", { id: r.id }).then((g) => { if (!pending) show(g.data); }).catch((e) => { drop.textContent = errMsg(e); });
   }
   $("oSearch").addEventListener("input", () => { state.oQ = $("oSearch").value; if (state.oData) renderOut(state.oData); });
   $("oPrev").addEventListener("click", () => { state.oMonth = shiftMonth(state.oMonth || today().slice(0, 7), -1); loadOut(); });
