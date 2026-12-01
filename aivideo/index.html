@@ -355,6 +355,7 @@ const mockApi = {
     delete rec.draftToken; DB.save(list); return rec.token;
   },
   async extractChars() { await new Promise(r => setTimeout(r, 500)); return []; }, // 预览版没有 AI：只按台词「谁讲」列人物
+  async delBrief(token) { DB.save(DB.all().filter(x => x.token !== token)); },
   async setGen(token, i, url) { const list = DB.all(), b = list.find(x => x.token === token); b.chars[i].gen = { url, status: '待确认', note: '', at: new Date().toISOString() }; DB.save(list); },
   async checkChar(token, i, status, note) { const list = DB.all(), b = list.find(x => x.token === token); Object.assign(b.chars[i].gen, { status, note, checkedAt: new Date().toISOString() }); DB.save(list); },
   async dropDraft(token) { DB.save(DB.all().filter(x => !(x.token === token && x.status === '草稿'))); },
@@ -388,6 +389,7 @@ const liveApi = {
   list: () => call('adminList', { k: ADMIN_KEY }),
   setStatus: (t, status, note) => call('adminStatus', { k: ADMIN_KEY, t, status, note }),
   setGen: (t, i, url) => call('adminGen', { k: ADMIN_KEY, t, i, url }),
+  delBrief: t => call('adminDelete', { k: ADMIN_KEY, t }),
 };
 const api = LIVE ? liveApi : mockApi;
 
@@ -747,6 +749,7 @@ async function vAdmin() {
       <div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h1 style="margin:0">${esc(b.client)} <span style="color:var(--muted);font-size:16px">${b.id}</span></h1>${statusPill(b.status)}</div>
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><input type="text" id="noteIn" placeholder="备注（退回时写原因）" style="flex:1;min-width:200px">
       ${STATUSES.map(s => `<button class="btn ${s === '可以做' ? 'yellow' : 'light'}" onclick="doStatus('${b.token}','${s}')">${s}</button>`).join('')}</div>
+      <div style="margin-top:12px;text-align:right"><button class="linkbtn" style="color:#B3261E" onclick="doDelete('${b.token}', '${esc(b.id)}')">删除这份稿</button></div>
       ${(b.notes || []).length ? `<div class="hint" style="margin-top:10px">${b.notes.map(n => `${new Date(n.at).toLocaleString()} · ${n.status}：${esc(n.text)}`).join('<br>')}</div>` : ''}</div>` + adminGenCard(b) + summary(b);
   }
   const list = await api.list();
@@ -975,6 +978,7 @@ async function openEdit(token) {
   S.b = JSON.parse(JSON.stringify(b)); S.editing = b.token; S.step = 0; S.view = 'form'; S.errors = {};
   render(); scrollTo(0, 0);
 }
+async function doDelete(token, id) { if (!confirm('确定删除 ' + id + '？删了就找不回来（测试稿、作废的稿才删）。')) return; await api.delBrief(token); toast('已删除 ' + id); S.adminSel = null; render(); }
 async function doStatus(token, s) { const note = ($('#noteIn') || {}).value || ''; if (s === '退回' && !note.trim()) { toast('退回要写原因'); return; } await api.setStatus(token, s, note.trim()); toast('已改成「' + s + '」'); render(); }
 function toast(t, ms) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 1800); }
 /* 按钮的动作出错时：提示原因，不要整页卡住 */
@@ -995,7 +999,7 @@ function diffLines(old, nu) {
 
 /* ---------- 启动 ---------- */
 (async function boot() {
-  ['doFind', 'openEdit', 'resumeDraft', 'dropLocal', 'doGen', 'doCheck', 'doStatus'].forEach(n => { window[n] = guard(window[n]); });
+  ['doFind', 'openEdit', 'resumeDraft', 'dropLocal', 'doGen', 'doCheck', 'doStatus', 'doDelete'].forEach(n => { window[n] = guard(window[n]); });
   const q = new URLSearchParams(location.search);
   if (LIVE ? ADMIN_KEY : q.get('admin')) S.view = 'admin';
   else if (q.get('t')) {
