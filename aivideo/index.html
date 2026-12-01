@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPT AI 视频交稿</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/logo-mini.png">
+<script>window.BRIEF_API = "https://script.google.com/macros/s/AKfycbwSoP3gEZuRkfZBip8jEr0q5uNd0SnfDT50n9ikj2Ah_U-XEn1ruYtky5SYzBHpUZaXZQ/exec";</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+:root {
+  --ink: #2B2B2B; --hl: #F6CF45; --hl-soft: #FBEAA6; --upt-text: #8F6A00;
+  --canvas-a: #ECECE8; --canvas-b: #F5F3EC; --card: rgba(255,255,255,.72); --edge: rgba(255,255,255,.95);
+  --shadow: 0 10px 34px rgba(60,55,30,.07); --r: 26px; --line: #E7E5DE; --field: #F3F2EC;
+  --muted: #77756D; --fg: #1B1B1B; --bad: #C2372F; --bad-soft: #FBE9E7; --ok: #1E8A4C; --ok-soft: #E3F3E9;
+  --font: "DM Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--font); color: var(--fg); font-size: 15px; line-height: 1.55; min-height: 100vh;
+  background: radial-gradient(900px 520px at 100% -10%, rgba(246,207,69,.28), transparent 60%),
+              linear-gradient(180deg, var(--canvas-a), var(--canvas-b));
+  background-attachment: fixed;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 22px 16px 120px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+header .brand { display: flex; align-items: center; gap: 14px; cursor: pointer; }
+header img { height: 38px; }
+header .title { white-space: nowrap; font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
+.linkbtn { background: none; border: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px; font-size: 14px; }
+.card { background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow); padding: 26px; backdrop-filter: blur(14px); }
+.card + .card { margin-top: 16px; }
+h1 { font-size: 30px; font-weight: 400; margin: 0 0 6px; letter-spacing: -.01em; }
+h2 { font-size: 19px; font-weight: 700; margin: 0 0 14px; }
+h3 { font-size: 15.5px; font-weight: 700; margin: 22px 0 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+.sub { color: var(--muted); margin: 0 0 18px; }
+
+/* 首页 */
+.hero { background: var(--ink); color: #fff; border-radius: 32px; padding: 44px 40px; position: relative; overflow: hidden; }
+.hero::after { content: ""; position: absolute; right: -80px; top: -80px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(246,207,69,.55), transparent 65%); }
+.hero h1 { font-size: 40px; font-weight: 300; line-height: 1.2; margin: 0 0 12px; position: relative; }
+.hero h1 b { font-weight: 700; color: var(--hl); }
+.hero p { color: #CFCBC0; margin: 0 0 28px; max-width: 520px; position: relative; }
+.hero .go { background: var(--hl); color: var(--ink); border: none; border-radius: 999px; padding: 16px 34px; font-size: 18px; font-weight: 700; cursor: pointer; position: relative; box-shadow: 0 8px 24px rgba(246,207,69,.35); }
+.hero .go:hover { transform: translateY(-1px); }
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+.flow div { background: var(--card); border: 1px solid var(--edge); border-radius: 18px; padding: 14px 16px; font-size: 13.5px; color: var(--muted); }
+.flow b { display: block; color: var(--fg); font-size: 15px; margin-bottom: 2px; }
+.flow i { font-style: normal; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--hl); color: var(--ink); font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+.back { border: none; background: rgba(255,255,255,.7); border: 1px solid var(--edge); border-radius: 999px; padding: 8px 16px; cursor: pointer; font-size: 14px; margin-bottom: 14px; }
+.back:hover { background: #fff; }
+.findrow { display: flex; gap: 10px; max-width: 560px; position: relative; flex-wrap: wrap; }
+.findrow input { flex: 1; min-width: 220px; background: rgba(255,255,255,.95); color: var(--fg); border-radius: 999px; padding: 14px 20px; font-size: 16px; }
+.findrow .go { white-space: nowrap; }
+.hero + #findOut { margin-top: 16px; display: block; }
+.mine { display: grid; gap: 10px; }
+.mine-row { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+.mine-main { flex: 1; min-width: 0; }
+.mine-main b { display: block; font-size: 16px; }
+.mine-main span { color: var(--muted); font-size: 13px; }
+.mine-row .btn { white-space: nowrap; }
+.home-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+details.tiers { background: var(--card); border: 1px solid var(--edge); border-radius: 18px; padding: 12px 18px; flex: 1; min-width: 260px; }
+details.tiers summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+
+.steps { display: flex; gap: 6px; margin: 0 0 16px; flex-wrap: wrap; }
+.steps button { border: 1px solid var(--line); background: rgba(255,255,255,.6); border-radius: 999px; padding: 7px 14px; font-size: 13.5px; cursor: pointer; color: var(--muted); }
+.steps button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.steps button.done { color: var(--ink); }
+.steps button.done::before { content: "✓ "; color: var(--upt-text); }
+.grid { display: grid; grid-template-columns: 150px 1fr; gap: 14px 18px; align-items: start; }
+.grid > label { font-weight: 700; padding-top: 9px; font-size: 14.5px; }
+.grid > label small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.req::before { content: "* "; color: var(--bad); }
+input[type=text], input[type=email], input[type=number], input[type=url], textarea, select {
+  width: 100%; background: var(--field); border: 1px solid transparent; border-radius: 12px; padding: 9px 12px; outline: none; transition: border-color .15s;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--ink); background: #fff; }
+textarea { min-height: 64px; resize: vertical; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; cursor: pointer; font-size: 14px; }
+.chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.chips input { width: 200px; }
+.credit-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.credit-pick button { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 20px; padding: 16px 18px; cursor: pointer; }
+.credit-pick button b { display: block; font-size: 26px; font-weight: 300; }
+.credit-pick button span { color: var(--muted); font-size: 13px; }
+.credit-pick button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.credit-pick button.on span { color: #D9D6CC; }
+.limit { margin-top: 16px; background: var(--ink); color: #fff; border-radius: 20px; padding: 18px 20px; display: flex; gap: 28px; flex-wrap: wrap; align-items: baseline; }
+.limit .n { font-size: 34px; font-weight: 300; color: var(--hl); line-height: 1.1; }
+.limit .l { font-size: 12.5px; color: #CFCBC0; }
+.limit .note { font-size: 13px; color: #CFCBC0; flex-basis: 100%; }
+.hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.err { color: var(--bad); font-size: 13px; margin-top: 4px; }
+.warn { color: #9A5A00; background: #FFF4DE; border-radius: 12px; padding: 8px 12px; font-size: 13.5px; margin-top: 10px; }
+
+/* 角色 */
+.charcard { border: 1px solid var(--line); background: #fff; border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; }
+.charcard .top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.code { width: 34px; height: 34px; border-radius: 10px; background: var(--hl); display: grid; place-items: center; font-weight: 700; flex: none; }
+.charcard .top b { font-size: 15.5px; }
+.charcard .top b.ph { color: var(--muted); font-weight: 500; }
+.x { margin-left: auto; border: none; background: none; color: var(--muted); cursor: pointer; font-size: 13px; }
+.photo { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.photo .pic { width: 220px; aspect-ratio: 16/9; border-radius: 12px; background: var(--field) center/cover no-repeat; border: 1px dashed #C9C6BB; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+.photo .pic.has { border-style: solid; border-color: var(--line); }
+.photo .meta { font-size: 13.5px; }
+.photo .meta div { color: var(--muted); }
+.ownlinks { margin-top: 10px; display: grid; gap: 8px; }
+.add { border: 1px dashed #C9C6BB; background: transparent; border-radius: 14px; padding: 10px 14px; cursor: pointer; width: 100%; color: var(--ink); }
+details.spec { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+details.spec summary { cursor: pointer; font-weight: 700; }
+.samples { display: flex; gap: 10px; margin: 12px 0 6px; align-items: flex-end; flex-wrap: wrap; }
+.samples img { height: 170px; border-radius: 10px; border: 1px solid var(--line); }
+.samples figcaption { font-size: 12px; color: var(--muted); }
+.checks { margin: 8px 0 0; padding-left: 0; list-style: none; columns: 2; font-size: 13.5px; }
+.checks li::before { content: "☐ "; }
+
+/* 人像库弹窗 */
+.modal { position: fixed; inset: 0; background: rgba(20,20,18,.45); z-index: 30; display: grid; place-items: center; padding: 16px; }
+.modal .box { background: #FAF9F6; border-radius: 24px; width: min(960px, 100%); max-height: 88vh; overflow: auto; padding: 22px; }
+.modal .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; }
+.face { border: 2px solid transparent; background: #fff; border-radius: 16px; overflow: hidden; cursor: pointer; text-align: left; padding: 0; }
+.face img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+.face div { padding: 8px 12px; font-size: 13px; }
+.face div b { font-size: 14px; }
+.face.on { border-color: var(--ink); }
+.face:hover { border-color: var(--hl); }
+
+/* 链接清单、穿着 */
+.links { display: grid; gap: 8px; }
+.linkrow { display: flex; gap: 6px; align-items: center; }
+.linkrow .del, .ln .del { border: none; background: none; color: var(--muted); cursor: pointer; padding: 4px 6px; }
+.outfit { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.outfit input { flex: 1; min-width: 220px; }
+.sw { display: inline-block; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); flex: none; }
+.sw.lg { width: 54px; height: 54px; margin-bottom: 6px; }
+.clothes { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; margin-top: 8px; }
+.cloth { background: #fff; border: 2px solid transparent; border-radius: 16px; padding: 12px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; font-size: 13px; }
+.cloth b { font-size: 14px; }
+.cloth span { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.cloth small { color: #A9A69B; font-size: 11px; margin-top: 2px; }
+.cloth.on { border-color: var(--ink); }
+.cloth:hover { border-color: var(--hl); }
+
+body:has(#modal .modal) .bottom { display: none; }
+/* 交稿确认 */
+.box.confirm { max-width: 640px; }
+.rules { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rules > div { border-radius: 16px; padding: 14px 16px; font-size: 14px; }
+.rules ul { margin: 6px 0 0; padding-left: 18px; }
+.rules li { margin: 2px 0; }
+.rule-no { background: var(--bad-soft); }
+.rule-no b { color: var(--bad); }
+.rule-ok { background: var(--ok-soft); }
+.rule-ok b { color: var(--ok); }
+.ack { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 8px; cursor: pointer; font-size: 14.5px; }
+.ack input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--ink); flex: none; }
+@media (max-width: 640px) { .rules { grid-template-columns: 1fr; } }
+
+.charbody { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: start; }
+.charbody .grid { grid-template-columns: 90px 1fr; }
+.portrait { width: 120px; aspect-ratio: 3/4; border-radius: 14px; border: 1px dashed #C9C6BB; background: var(--field) center/cover no-repeat; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-size: 13px; position: relative; overflow: hidden; padding: 0; }
+.portrait i { font-style: normal; font-size: 26px; color: var(--ink); line-height: 1; }
+.portrait.has { border-style: solid; border-color: var(--line); }
+.portrait.has span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(43,43,43,.72); color: #fff; font-size: 12px; padding: 5px; }
+.faces { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; }
+.face img { aspect-ratio: 3/4 !important; }
+.gencard { display: flex; gap: 14px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-top: 10px; }
+.gencard.check { flex-wrap: wrap; }
+.genmain { flex: 1; min-width: 220px; }
+.genmain textarea { margin-top: 10px; }
+.genmain .linkrow .btn { white-space: nowrap; }
+.facethumb { width: 90px; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; display: block; }
+.genimg { height: 160px; border-radius: 10px; display: block; border: 1px solid var(--line); }
+.genpics { display: flex; gap: 10px; }
+.genpics figure { margin: 0; } .genpics figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.genpics .facethumb { width: 120px; }
+.sumchar { display: flex; gap: 12px; align-items: flex-start; }
+.sumchar img { width: 64px; aspect-ratio: 3/4; object-fit: cover; border-radius: 8px; flex: none; }
+@media (max-width: 640px) { .charbody { grid-template-columns: 1fr; } .charbody .grid { grid-template-columns: 1fr; } .portrait { width: 110px; } }
+/* 分镜 */
+.meter { position: sticky; top: 8px; z-index: 5; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.meter > div { background: rgba(255,255,255,.94); border: 1px solid var(--edge); border-radius: 16px; padding: 10px 14px; box-shadow: var(--shadow); }
+.meter .t { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.meter .t b { color: var(--fg); font-size: 15px; }
+.bar { height: 6px; background: #ECEAE2; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; background: var(--hl); border-radius: 999px; }
+.over .bar i { background: var(--bad); }
+.over .t b { color: var(--bad); }
+.scene { border: 1px solid var(--line); background: #fff; border-radius: 20px; margin-bottom: 12px; overflow: hidden; }
+.scene .sh { background: var(--hl); padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
+.scene .sh b { font-size: 15px; }
+.scene .sh input { background: rgba(255,255,255,.7); border-radius: 10px; padding: 6px 10px; }
+.scene .sh .nm { flex: 1; }
+.scene .sh .sec { width: 84px; }
+.scene .sh button { border: none; background: rgba(255,255,255,.6); border-radius: 8px; padding: 5px 8px; cursor: pointer; font-size: 12.5px; }
+.scene .sb { padding: 14px; display: grid; grid-template-columns: 90px 1fr; gap: 10px 14px; }
+.scene .sb > label { font-weight: 700; font-size: 14px; padding-top: 8px; }
+.scene textarea { min-height: 48px; }
+.lines { display: grid; gap: 8px; }
+.ln { display: grid; grid-template-columns: 140px 118px 1fr 28px; gap: 8px; align-items: start; }
+.ln select { padding: 9px 8px; }
+.seg { display: inline-flex; background: var(--field); border-radius: 12px; padding: 3px; }
+.seg button { border: none; background: none; padding: 6px 10px; border-radius: 9px; cursor: pointer; font-size: 13.5px; color: var(--muted); }
+.seg button.on { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.ln textarea { min-height: 40px; }
+.ln .del { border: none; background: none; color: var(--muted); cursor: pointer; padding-top: 8px; }
+.addln { border: none; background: none; color: var(--ink); cursor: pointer; text-align: left; padding: 2px 0; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
+
+.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px; background: rgba(245,243,236,.86); backdrop-filter: blur(12px); border-top: 1px solid var(--line); z-index: 10; }
+.bottom .in { max-width: 880px; margin: 0 auto; display: flex; gap: 10px; align-items: center; }
+.bottom .sum { flex: 1; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn { border: none; border-radius: 999px; padding: 11px 22px; cursor: pointer; font-weight: 700; }
+.btn.dark { background: var(--ink); color: #fff; }
+.btn.light { background: #fff; border: 1px solid var(--line); }
+.btn.yellow { background: var(--hl); color: var(--ink); }
+.btn:disabled { opacity: .4; cursor: default; }
+.sumtable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sumtable td { border-top: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+.sumtable td:first-child { width: 120px; color: var(--muted); }
+.sumthumb { width: 160px; border-radius: 8px; display: block; margin-top: 4px; }
+.pill { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 700; }
+.st-待审 { background: #FFF3C4; color: #7A5A00; }
+.st-退回 { background: var(--bad-soft); color: var(--bad); }
+.st-可以做 { background: var(--ok-soft); color: var(--ok); }
+.list { width: 100%; border-collapse: collapse; font-size: 14px; }
+.list th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12.5px; padding: 8px; border-bottom: 1px solid var(--line); }
+.list td { padding: 10px 8px; border-bottom: 1px solid var(--line); }
+.list tr.click { cursor: pointer; }
+.list tr.click:hover td { background: rgba(255,255,255,.7); }
+.done-big { text-align: center; padding: 40px 20px; }
+.done-big .ok { width: 64px; height: 64px; border-radius: 50%; background: var(--hl); display: grid; place-items: center; font-size: 30px; margin: 0 auto 14px; }
+.copybox { display: flex; gap: 8px; margin: 14px auto 0; max-width: 560px; }
+.copybox input { flex: 1; }
+.rev { font-size: 13.5px; }
+.rev td { padding: 6px; border-top: 1px solid var(--line); vertical-align: top; }
+.rev del { color: var(--bad); }
+.rev ins { color: var(--ok); text-decoration: none; }
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 999px; padding: 9px 18px; font-size: 14px; z-index: 40; }
+.skip { font-size: 12px; border: 1px dashed #C9A227; background: transparent; color: var(--upt-text); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.skip.on { background: var(--hl); border-style: solid; color: var(--ink); font-weight: 700; }
+.resume { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: #FFF6D6; border: 1px solid #F3DD8B; border-radius: 22px; padding: 16px 20px; margin-bottom: 14px; }
+.resume > div { flex: 1; min-width: 200px; }
+.resume b { display: block; font-size: 16px; }
+.resume span { color: var(--muted); font-size: 13.5px; }
+.mine-row.draft { background: #FFFBEA; border-color: #F3DD8B; }
+.st-草稿 { background: #EDEBE4; color: #5F5D55; }
+.savestate { display: block; font-size: 12px; color: #9A978C; }
+.preview-flag { font-size: 12px; background: var(--hl-soft); border-radius: 999px; padding: 3px 10px; color: var(--upt-text); }
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; gap: 4px; }
+  .grid > label { padding-top: 10px; }
+  .scene .sb { grid-template-columns: 1fr; gap: 4px; }
+  .ln { grid-template-columns: 1fr 1fr 28px; }
+  .ln textarea { grid-column: 1 / -1; }
+  .ln .del { grid-row: 1; grid-column: 3; }
+  .checks { columns: 1; }
+  .card { padding: 18px; }
+  h1 { font-size: 24px; }
+  .hero { padding: 30px 24px; }
+  .hero h1 { font-size: 30px; }
+  .flow { grid-template-columns: 1fr 1fr; }
+  .samples img { height: 120px; }
+  .photo .pic { width: 100%; }
+  header .title { display: none; }
+  .mine-row { flex-wrap: wrap; }
+  .mine-row .btn { width: 100%; }
+  .findrow .go { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand" onclick="go('start')"><img src="img/logo-full.png" alt="UPT"><span class="title">AI 视频交稿</span></div>
+    <div><button class="linkbtn" onclick="go('find')">找回我的稿</button></div>
+  </header>
+  <main id="app"></main>
+</div>
+<div class="bottom" id="bottom" hidden><div class="in">
+  <button class="btn light" id="prevBtn" onclick="prevStep()">上一步</button>
+  <div class="sum"><span id="sumLine"></span><span id="saveState" class="savestate"></span></div>
+  <button class="btn dark" id="nextBtn" onclick="nextStep()">下一步</button>
+</div></div>
+<div id="modal"></div>
+
+<script>
+/* ---------- 规则：credits 档位 ---------- */
+const LIMITS = {
+  3: { zh: { min: 0, max: 40, words: 160 }, ms: { min: 0, max: 50, words: 100 }, en: { min: 0, max: 50, words: 120 } },
+  4: { zh: { min: 40, max: 80, words: 300 }, ms: { min: 50, max: 80, words: 150 }, en: { min: 50, max: 80, words: 175 } },
+};
+const LANG = { zh: '华语', ms: '马来文', en: '英文' };
+const UNIT = { zh: '字', ms: 'patah', en: 'words' };
+const STEPS = ['基本资料', '角色', '分镜', '确认'];
+const STATUSES = ['待审', '退回', '可以做'];
+
+/* ---------- 人像库（数字人库，之后会有 200 个） ---------- */
+const FACES = [
+  { code: 'HM001', sex: '男', race: '华人', age: 22, img: 'img/faces/HM001.jpg?v=2' },
+  { code: 'HF001', sex: '女', race: '华人', age: 27, img: 'img/faces/HF001.jpg?v=2' },
+  { code: 'HM076', sex: '男', race: '印度人', age: 54, img: 'img/faces/HM076.jpg?v=2' },
+  { code: 'HF043', sex: '女', race: '马来人', age: 47, img: 'img/faces/HF043.jpg?v=2' },
+];
+const faceOf = code => FACES.find(f => f.code === code);
+
+/* ---------- 预览版后台：存在浏览器（正式版换成 Apps Script） ---------- */
+const DB = {
+  all() { try { return JSON.parse(localStorage.getItem('brief.db3') || '[]'); } catch (e) { return []; } },
+  save(list) { try { localStorage.setItem('brief.db3', JSON.stringify(list)); } catch (e) {} },
+};
+function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+const mockApi = {
+  async submit(b) {
+    const list = DB.all(); const now = new Date().toISOString();
+    const nextId = () => 'V' + String(list.filter(x => x.status !== '草稿').length + 1).padStart(4, '0');
+    if (b.draftToken) { // 草稿交出去：同一笔转成正式稿
+      const i = list.findIndex(x => x.token === b.draftToken);
+      if (i >= 0) {
+        const nb = Object.assign({}, b, { token: b.draftToken, id: nextId(), created: list[i].created, updated: now, status: '待审', revisions: [], notes: [] });
+        delete nb.draftToken; delete nb._step; list[i] = nb; DB.save(list); return nb;
+      }
+    }
+    if (b.token) {
+      const i = list.findIndex(x => x.token === b.token), old = list[i];
+      const revs = (old.revisions || []).concat(diffLines(old, b).map(r => Object.assign(r, { at: now })));
+      list[i] = Object.assign({}, b, { id: old.id, created: old.created, updated: now, status: '待审', revisions: revs, notes: old.notes || [] });
+      DB.save(list); return list[i];
+    }
+    const nb = Object.assign({}, b, { token: uid(), id: nextId(), created: now, updated: now, status: '待审', revisions: [], notes: [] });
+    list.unshift(nb); DB.save(list); return nb;
+  },
+  /* 草稿：写到一半自动存，绑 email，「找回我的稿」看得到 */
+  async saveDraft(b, step) {
+    const list = DB.all(); const now = new Date().toISOString();
+    const rec = Object.assign({}, b, { _step: step, status: '草稿', updated: now });
+    const i = b.draftToken ? list.findIndex(x => x.token === b.draftToken) : -1;
+    if (i >= 0) { rec.token = b.draftToken; rec.created = list[i].created; rec.id = ''; list[i] = rec; }
+    else { rec.token = uid(); rec.created = now; rec.id = ''; list.unshift(rec); }
+    delete rec.draftToken; DB.save(list); return rec.token;
+  },
+  async setGen(token, i, url) { const list = DB.all(), b = list.find(x => x.token === token); b.chars[i].gen = { url, status: '待确认', note: '', at: new Date().toISOString() }; DB.save(list); },
+  async checkChar(token, i, status, note) { const list = DB.all(), b = list.find(x => x.token === token); Object.assign(b.chars[i].gen, { status, note, checkedAt: new Date().toISOString() }); DB.save(list); },
+  async dropDraft(token) { DB.save(DB.all().filter(x => !(x.token === token && x.status === '草稿'))); },
+  async get(token) { return DB.all().find(x => x.token === token) || null; },
+  async findByEmail(email) { return DB.all().filter(x => (x.email || '').toLowerCase() === email.toLowerCase()); },
+  async list() { return DB.all().filter(x => x.status !== '草稿'); },
+  async setStatus(token, status, note) {
+    const list = DB.all(); const b = list.find(x => x.token === token);
+    b.status = status; if (note) b.notes = (b.notes || []).concat({ at: new Date().toISOString(), text: note, status });
+    DB.save(list); return b;
+  },
+};
+
+/* ---------- 正式版后台：Apps Script（index.html 里 window.BRIEF_API 有网址就用这个） ---------- */
+const API_URL = window.BRIEF_API || '';
+const LIVE = !!API_URL;
+const ADMIN_KEY = (new URLSearchParams(location.search).get('k') || '').slice(0, 64);
+function call(a, p) {
+  return fetch(API_URL, { method: 'POST', body: JSON.stringify({ a, p: p || {} }), redirect: 'follow' })
+    .then(r => r.json(), () => { throw new Error('连不上，请检查网络后再试一次。'); })
+    .then(r => { if (r && r.ok) return r.data; throw new Error(r && r.error || '出错了，请再试一次。'); });
+}
+const liveApi = {
+  submit: b => call('submit', { brief: b }),
+  saveDraft: (b, step) => call('saveDraft', { brief: b, step }).then(r => r.token),
+  dropDraft: t => call('dropDraft', { t }),
+  get: t => S.view === 'admin' ? call('adminGet', { k: ADMIN_KEY, t }) : call('get', { t }),
+  findByEmail: email => call('find', { email }),
+  checkChar: (t, i, status, note) => call('checkChar', { t, i, status, note }),
+  list: () => call('adminList', { k: ADMIN_KEY }),
+  setStatus: (t, status, note) => call('adminStatus', { k: ADMIN_KEY, t, status, note }),
+  setGen: (t, i, url) => call('adminGen', { k: ADMIN_KEY, t, i, url }),
+};
+const api = LIVE ? liveApi : mockApi;
+
+/* ---------- 资料 ---------- */
+function blank() {
+  return {
+    email: '', name: '', credits: 0, lang: '', client: '', type: '', typeOther: '', size: '', voice: '',
+    social: [''], samples: [''],
+    chars: [newChar('A')],
+    assets: { logo: [''], product: [''], broll: [''], ref: [''] },
+    scenes: [newScene()],
+  };
+}
+function newChar(code) { return { code, role: '', face: '', outfitText: '', desc: '', gen: null }; }
+const ASSETS = [['logo', 'Logo'], ['product', '产品照'], ['broll', '客户自有 B-roll'], ['ref', '参考片']];
+/* 多个链接：一格一个，可以加、可以删 */
+function linkList(path, ph) {
+  const arr = get(path);
+  return `<div class="links">${arr.map((v, j) => `<div class="linkrow"><input type="url" value="${esc(v)}" placeholder="${esc(ph)}" oninput="get('${path}')[${j}]=this.value">${arr.length > 1 ? `<button class="del" title="删掉" onclick="get('${path}').splice(${j},1); render()">✕</button>` : ''}</div>`).join('')}
+    <button class="addln" onclick="get('${path}').push(''); render(); const r=document.querySelectorAll('[data-ll=&quot;${path}&quot;] input'); if(r.length) r[r.length-1].focus()">＋ 加一个链接</button></div>`.replace('<div class="links">', `<div class="links" data-ll="${path}">`);
+}
+function links(arr) { return (arr || []).filter(x => x && x.trim()); }
+function newScene() { return { name: '', sec: '', visual: '', lines: [], card: '', asset: '', ask: '' }; }
+let S = { view: 'start', step: 0, b: blank(), errors: {}, editing: null, adminSel: null, pickFor: null, faceSex: '' };
+
+/* 谁讲：角色用身份名字，加上品牌旁白 */
+function speakers(b) { return b.chars.map(c => ({ v: c.code, t: c.role ? c.role : '角色 ' + c.code })).concat({ v: 'brand', t: '品牌旁白' }); }
+function whoName(b, v) { const s = speakers(b).find(x => x.v === v); return s ? s.t : v; }
+function charTitle(c) { return c.role.trim() || ''; }
+
+/* ---------- 计数 ---------- */
+function countWords(text, lang) {
+  const t = String(text || '').replace(/[「」『』“”"]/g, ' ');
+  if (lang === 'zh') return (t.match(/[㐀-鿿]/g) || []).length + (t.match(/[A-Za-z0-9]+/g) || []).length * 2;
+  return (t.match(/[A-Za-z0-9À-ɏ']+/g) || []).length;
+}
+function totals(b) {
+  let sec = 0, words = 0;
+  b.scenes.forEach(s => { sec += Number(s.sec) || 0; s.lines.forEach(l => words += countWords(l.text, b.lang)); });
+  return { sec, words };
+}
+function lim(b) { return b.credits && b.lang ? LIMITS[b.credits][b.lang] : null; }
+
+/* ---------- 校验 ---------- */
+/* 预览版：可以跳过必填，一路按下一步看流程（上线前拿掉） */
+let SKIP_REQUIRED = false;
+if (!LIVE) try { SKIP_REQUIRED = localStorage.getItem('brief.skip') !== '0'; } catch (e) {}
+function toggleSkip() { if (LIVE) return; SKIP_REQUIRED = !SKIP_REQUIRED; try { localStorage.setItem('brief.skip', SKIP_REQUIRED ? '1' : '0'); } catch (e) {} S.errors = {}; drawSkip(); render(); }
+function drawSkip() {
+  if (LIVE) { document.querySelectorAll('#skipBtn, .preview-flag').forEach(x => x.remove()); return; } // 正式版：没有跳过必填
+  const b = document.getElementById('skipBtn'); if (b) { b.textContent = SKIP_REQUIRED ? '✓ 跳过必填' : '跳过必填'; b.classList.toggle('on', SKIP_REQUIRED); }
+}
+function validate(step) {
+  if (SKIP_REQUIRED) { S.errors = {}; return true; }
+  const b = S.b, e = {};
+  if (step === 0) {
+    if (!/^\S+@\S+\.\S+$/.test(b.email.trim())) e.email = '请填你的 email（之后用它找回稿件）';
+    if (!b.name.trim()) e.name = '请填名字';
+    if (!b.credits) e.credits = '先选扣客户几个 credits';
+    if (!b.lang) e.lang = '选语言';
+    if (!b.client.trim()) e.client = '必填';
+    if (!b.type) e.type = '必填';
+    else if (b.type === '其他' && !b.typeOther.trim()) e.type = '选了「其他」要写是什么类型';
+    if (!b.size) e.size = '必填';
+  }
+  if (step === 1) {
+    b.chars.forEach((c, i) => {
+      if (!c.face) e['char' + i] = '选一个长相';
+      else if (!c.role.trim()) e['char' + i] = '写这个角色是谁';
+      else if (!(c.outfitText || '').trim()) e['char' + i] = '写这个角色穿什么';
+    });
+  }
+  if (step === 2) {
+    const L = lim(b), T = totals(b);
+    if (L && T.words > L.words) e.words = `台词 ${T.words} ${UNIT[b.lang]}，超过上限 ${L.words}`;
+    if (L && T.sec > L.max) e.sec = `总秒数 ${T.sec}，超过上限 ${L.max} 秒`;
+    b.scenes.forEach((s, i) => { if (!s.visual.trim()) e['sc' + i] = '画面必填'; });
+  }
+  S.errors = e; return Object.keys(e).length === 0;
+}
+
+/* ---------- 渲染工具 ---------- */
+const $ = s => document.querySelector(s);
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function err(k) { return S.errors[k] ? `<div class="err" data-k="${k}">${esc(S.errors[k])}</div>` : ''; }
+function clr(k) { if (S.errors[k]) { delete S.errors[k]; const d = document.querySelector(`.err[data-k="${k}"]`); if (d) d.remove(); } }
+function get(path) { return path.split('.').reduce((o, k) => o == null ? o : o[k], S.b); }
+function set(path, val) { const ks = path.split('.'); let o = S.b; ks.slice(0, -1).forEach(k => o = o[k]); o[ks[ks.length - 1]] = val; }
+function chips(key, opts, labels) {
+  const v = get(key);
+  return `<div class="chips">${opts.map(o => `<button type="button" class="chip${v === o ? ' on' : ''}" onclick="pick('${key}','${o}')">${esc(labels ? labels[o] : o)}</button>`).join('')}`;
+}
+function pick(key, val) { set(key, get(key) === val ? '' : val); clr(key.split('.')[0]); render(); }
+function inp(path, ph, errKey, type) { return `<input type="${type || 'text'}" value="${esc(get(path))}" placeholder="${esc(ph || '')}" oninput="set('${path}', this.value); clr('${errKey || path}'); live()">`; }
+function ta(path, ph, errKey) { return `<textarea placeholder="${esc(ph || '')}" oninput="set('${path}', this.value); clr('${errKey || path}'); live()">${esc(get(path))}</textarea>`; }
+
+/* ---------- 首页 ---------- */
+function vStart() {
+  const d = localDraft();
+  const cont = d ? `<div class="resume"><div><b>你有一份还没写完的稿</b><span>${esc(d.b.client || '还没写客户')} · 写到第 ${(d.step || 0) + 1} 步「${STEPS[d.step || 0]}」 · ${new Date(d.at).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${d.editing ? ' · 修改中' : ''}</span></div>
+      <button class="btn yellow" onclick="resumeLocal()">继续写 →</button><button class="linkbtn" onclick="if(confirm('确定不要这份草稿了？')) dropLocal()">不要了</button></div>` : '';
+  return cont + `<div class="hero">
+      <h1>开始写一个<br><b>AI 视频稿</b></h1>
+      <p>先选扣客户几个 credits，系统会告诉你这支能做几秒、写几个字。</p>
+      <button class="go" onclick="startNew()">开始写 →</button>
+    </div>
+    <div class="flow">
+      <div><i>1</i><b>基本资料</b>credits、语言、客户</div>
+      <div><i>2</i><b>角色</b>从人像库选人</div>
+      <div><i>3</i><b>分镜</b>一场一张卡</div>
+      <div><i>4</i><b>确认交稿</b>AI Video 组接手</div>
+    </div>
+    <div class="home-foot">
+      <details class="tiers"><summary>两个 credits 档位</summary><div style="margin-top:10px">${limitTable()}</div></details>
+      <button class="btn light" onclick="go('find')">找回我的稿</button>
+    </div>`;
+}
+function limitTable() {
+  return `<table class="list"><tr><th>语言</th><th>3 credits</th><th>4 credits</th></tr>${Object.keys(LANG).map(l =>
+    `<tr><td><b>${LANG[l]}</b></td><td>${LIMITS[3][l].max} 秒内 · ${LIMITS[3][l].words} ${UNIT[l]}</td><td>${LIMITS[4][l].min}–${LIMITS[4][l].max} 秒 · ${LIMITS[4][l].words} ${UNIT[l]}</td></tr>`).join('')}</table>`;
+}
+function stepper() {
+  return `<div class="steps">${STEPS.map((t, i) => `<button class="${i === S.step ? 'on' : i < S.step ? 'done' : ''}" onclick="jump(${i})">${i + 1} ${t}</button>`).join('')}</div>`;
+}
+
+/* ---------- 第 1 步：基本资料 ---------- */
+function vStep0() {
+  const b = S.b, L = lim(b);
+  return `<div class="card"><h2>基本资料</h2><div class="grid">
+    <label class="req">你的 email<small>用来找回、修改稿件</small></label><div>${inp('email', 'name@uptmarketing.com', 'email', 'email')}${err('email')}</div>
+    <label class="req">你的名字</label><div>${inp('name', '例：Bryan', 'name')}${err('name')}</div>
+    <label class="req">扣客户几个 credits</label><div><div class="credit-pick">
+      ${[3, 4].map(c => `<button type="button" class="${b.credits === c ? 'on' : ''}" onclick="S.b.credits=${c}; clr('credits'); render()"><b>${c} credits</b><span>${c === 3 ? '华语 40 秒内，马来文 / 英文 50 秒内' : '最长 80 秒（1 分 20 秒）'}</span></button>`).join('')}
+    </div>${err('credits')}</div>
+    <label class="req">语言</label><div>${chips('lang', ['zh', 'ms', 'en'], LANG)}</div>${err('lang')}</div>
+  </div>
+  ${L ? `<div class="limit"><div><div class="n">${L.min ? L.min + '–' : ''}${L.max} 秒</div><div class="l">${b.credits} credits · ${LANG[b.lang]}可以做的长度</div></div><div><div class="n">${L.words}</div><div class="l">台词最多几${UNIT[b.lang] === '字' ? '个字' : ' ' + UNIT[b.lang]}（全部讲的话加起来）</div></div><div class="note">台词照嘴巴念的写：「两百千」「一百巴仙」，不写 RM、$、令吉。</div></div>` : ''}
+  <h3>项目</h3><div class="grid">
+    <label class="req">客户 / 产品</label><div>${inp('client', '例：CLS 铁闸门', 'client')}${err('client')}</div>
+    <label class="req">影片类型</label><div>${chips('type', ['口播', '剧情', 'UGC 见证', '其他'])}${b.type === '其他' ? `<input type="text" value="${esc(b.typeOther)}" placeholder="写是什么类型" oninput="S.b.typeOther=this.value; clr('type')">` : ''}</div>${err('type')}</div>
+    <label class="req">尺寸</label><div>${chips('size', ['9:16', '1:1', '16:9'])}</div>${err('size')}</div>
+    <label>配音</label><div>${chips('voice', ['AI 生成', '客户自录', '演员'])}</div></div>
+    <label>客户社媒<small>选填，FB / IG / TikTok</small></label><div>${linkList('social', '例：https://www.facebook.com/客户专页')}</div>
+    <label>参考视频<small>选填，想做成这样的片</small></label><div>${linkList('samples', '视频链接')}</div>
+  </div></div>`;
+}
+
+/* ---------- 第 2 步：角色 ---------- */
+function vStep1() {
+  const b = S.b;
+  return `<div class="card"><h2>角色</h2>
+    <p class="sub">每个角色选一个长相，写清楚身份和穿着。我们会照这个生成角色图，生成好会放在「找回我的稿」请你确认。</p>
+    ${b.chars.map((c, i) => {
+      const f = faceOf(c.face);
+      return `<div class="charcard"><div class="top"><div class="code">${c.code}</div><b id="ct${i}" class="${c.role ? '' : 'ph'}">${esc(charTitle(c) || '写下这个角色是谁')}</b>${b.chars.length > 1 ? `<button class="x" onclick="delChar(${i})">删除</button>` : ''}</div>
+        <div class="charbody">
+          <button class="portrait${f ? ' has' : ''}" onclick="openPicker(${i})" style="${f ? `background-image:url('${f.img}')` : ''}">${f ? `<span>换一个</span>` : `<i>＋</i>选长相`}</button>
+          <div class="grid">
+            <label class="req">身份</label><div><input type="text" value="${esc(c.role)}" placeholder="例：店主，50 岁华人男性" oninput="S.b.chars[${i}].role=this.value; clr('char${i}'); roleTyped(${i}); live()"></div>
+            <label class="req">穿着</label><div><input type="text" value="${esc(c.outfitText)}" placeholder="例：深蓝色 Polo 衫、黑色长裤，衣服上没有字" oninput="S.b.chars[${i}].outfitText=this.value; clr('char${i}'); live()"></div>
+            <label>其他描述<small>选填</small></label><div><input type="text" value="${esc(c.desc)}" placeholder="例：头发梳顺、戴手表、看起来有底气" oninput="S.b.chars[${i}].desc=this.value; live()"></div>
+          </div>
+        </div>${err('char' + i)}</div>`;
+    }).join('')}
+    ${b.chars.length < 6 ? `<button class="add" onclick="addChar()">＋ 加一个角色</button>` : ''}
+  </div>
+  <div class="card"><h2>其他素材（Drive 链接）</h2><div class="grid">
+    ${ASSETS.map(([k, t]) => `<label>${t}</label><div>${linkList('assets.' + k, 'Drive 链接')}</div>`).join('')}
+  </div></div>`;
+}
+function roleTyped(i) { const c = S.b.chars[i], t = $('#ct' + i); if (t) { t.textContent = charTitle(c) || '写下这个角色是谁'; t.className = c.role ? '' : 'ph'; } }
+function openPicker(i) { S.pickFor = i; renderModal(); }
+function renderModal() {
+  if (S.pickFor == null) { $('#modal').innerHTML = ''; return; }
+  const cur = S.b.chars[S.pickFor].face, list = FACES.filter(f => !S.faceSex || f.sex === S.faceSex);
+  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this){S.pickFor=null; renderModal()}"><div class="box">
+    <div class="head"><h2 style="margin:0">选长相 · 给「${esc(charTitle(S.b.chars[S.pickFor]) || '角色 ' + S.b.chars[S.pickFor].code)}」</h2><button class="btn light" onclick="S.pickFor=null; renderModal()">关闭</button></div>
+    <div class="chips">${['', '男', '女'].map(s => `<button class="chip${S.faceSex === s ? ' on' : ''}" onclick="S.faceSex='${s}'; renderModal()">${s || '全部'}</button>`).join('')}<span class="hint">只看长相就好，穿着在外面写。人像库还在建。</span></div>
+    <div class="faces">${list.map(f => `<button class="face${cur === f.code ? ' on' : ''}" onclick="chooseFace('${f.code}')"><img src="${f.img}" alt=""><div><b>${f.code}</b><br>${f.race}${f.sex} · ${f.age} 岁</div></button>`).join('')}</div>
+  </div></div>`;
+}
+function chooseFace(code) { const c = S.b.chars[S.pickFor]; c.face = code; clr('char' + S.pickFor); S.pickFor = null; renderModal(); render(); }
+
+/* ---------- 第 3 步：分镜 ---------- */
+function meter() {
+  const b = S.b, L = lim(b) || { max: 0, words: 0, min: 0 }, T = totals(b);
+  const p = (v, m) => Math.min(100, m ? v / m * 100 : 0);
+  return `<div id="meter"><div class="meter">
+    <div class="${T.sec > L.max ? 'over' : ''}"><div class="t">总秒数 <b>${T.sec} / ${L.max} 秒</b></div><div class="bar"><i style="width:${p(T.sec, L.max)}%"></i></div></div>
+    <div class="${T.words > L.words ? 'over' : ''}"><div class="t">台词 <b>${T.words} / ${L.words} ${UNIT[b.lang] || ''}</b></div><div class="bar"><i style="width:${p(T.words, L.words)}%"></i></div></div>
+  </div>${L.min && T.sec && T.sec <= L.min ? `<div class="warn">总长只有 ${T.sec} 秒，用 3 credits 就够了，确定要扣 ${b.credits} credits？</div>` : ''}</div>`;
+}
+function lineRow(i, j, l) {
+  const sp = speakers(S.b);
+  return `<div class="ln">
+    <select onchange="S.b.scenes[${i}].lines[${j}].who=this.value; if(this.value==='brand'){S.b.scenes[${i}].lines[${j}].mode='vo'; render()}">${sp.map(s => `<option value="${s.v}"${l.who === s.v ? ' selected' : ''}>${esc(s.t)}</option>`).join('')}</select>
+    <div class="seg">${[['lip', '对嘴'], ['vo', '旁白']].map(([m, t]) => `<button type="button" class="${l.mode === m ? 'on' : ''}" ${l.who === 'brand' && m === 'lip' ? 'disabled style="opacity:.35"' : ''} onclick="S.b.scenes[${i}].lines[${j}].mode='${m}'; render()">${t}</button>`).join('')}</div>
+    <textarea placeholder="${l.mode === 'vo' ? '画外音，人不开口' : '镜头里的人开口讲'}" oninput="S.b.scenes[${i}].lines[${j}].text=this.value; live()">${esc(l.text)}</textarea>
+    <button class="del" title="删掉这句" onclick="S.b.scenes[${i}].lines.splice(${j},1); render()">✕</button>
+  </div>`;
+}
+function vStep2() {
+  const b = S.b;
+  return `${meter()}
+  ${b.scenes.map((s, i) => `<div class="scene"><div class="sh"><b>S${i + 1}</b>
+      <input class="nm" value="${esc(s.name)}" placeholder="场景名" oninput="S.b.scenes[${i}].name=this.value">
+      <input class="sec" type="number" min="0" value="${esc(s.sec)}" placeholder="秒" oninput="S.b.scenes[${i}].sec=this.value; live()">
+      ${i > 0 ? `<button onclick="moveScene(${i},-1)">↑</button>` : ''}${i < b.scenes.length - 1 ? `<button onclick="moveScene(${i},1)">↓</button>` : ''}
+      ${b.scenes.length > 1 ? `<button onclick="delScene(${i})">删除</button>` : ''}</div>
+    <div class="sb">
+      <label class="req">画面</label><div>${ta('scenes.' + i + '.visual', '写动作，一个动作一行。例：店主双手抱头盯着账单', 'sc' + i)}${err('sc' + i)}</div>
+      <label>台词</label><div class="lines">${s.lines.map((l, j) => lineRow(i, j, l)).join('')}
+        <button class="addln" onclick="addLine(${i})">＋ 加一句台词</button></div>
+      <label>字卡</label><div>${inp('scenes.' + i + '.card', '画面上要出现的字、数字、招牌')}</div>
+      <label>素材</label><div>${inp('scenes.' + i + '.asset', '要用哪支片 / 哪张图')}</div>
+      <label>❓ 待确认</label><div>${inp('scenes.' + i + '.ask', '不确定的地方写这里')}</div>
+    </div></div>`).join('')}
+  <button class="add" onclick="addScene()">＋ 加一场</button>${err('words')}${err('sec')}`;
+}
+function addLine(i) {
+  const ls = S.b.scenes[i].lines, last = ls[ls.length - 1];
+  ls.push({ who: last ? last.who : S.b.chars[0].code, mode: last ? last.mode : 'lip', text: '' });
+  render();
+  const tas = document.querySelectorAll('.scene')[i].querySelectorAll('.ln textarea'); if (tas.length) tas[tas.length - 1].focus();
+}
+
+/* ---------- 第 4 步：确认 ---------- */
+function summary(b) {
+  const L = lim(b), T = totals(b);
+  const row = (k, v) => v ? `<tr><td>${k}</td><td>${v}</td></tr>` : '';
+  const link = u => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">打开 ↗</a>` : '';
+  const type = b.type === '其他' ? '其他：' + b.typeOther : b.type;
+  return `<div class="card"><h2>基本资料</h2><table class="sumtable">
+      ${row('交稿人', esc(b.name) + ' · ' + esc(b.email))}
+      ${b.confirm ? row('客户确认', `<span class="pill st-可以做">已确认</span> ${esc(b.confirm.by)} 在 ${new Date(b.confirm.at).toLocaleString()} 确认：客户已看过稿件，并知道出片后只能小改`) : ''}
+      ${row('Credits', `<b>${b.credits} credits</b> · ${LANG[b.lang]}${L ? `（上限 ${L.max} 秒 / ${L.words} ${UNIT[b.lang]}）` : ''}`)}
+      ${row('分镜合计', `${T.sec} 秒 · 台词 ${T.words} ${UNIT[b.lang]}`)}
+      ${row('客户 / 产品', esc(b.client))}${row('影片类型', esc(type))}${row('尺寸', esc(b.size))}${row('配音', esc(b.voice))}
+      ${row('客户社媒', links(b.social).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join('<br>'))}
+      ${row('参考视频', links(b.samples).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join('<br>'))}
+    </table></div>
+    <div class="card"><h2>角色和素材</h2><table class="sumtable">
+      ${b.chars.map(c => { const f = faceOf(c.face); return row(c.code, `<div class="sumchar">${f ? `<img src="${f.img}" alt="">` : ''}<div><b>${esc(c.role)}</b>${f ? ` <span class="hint">长相 ${f.code}</span>` : ''}<br>穿着：${esc(c.outfitText)}${c.desc ? '<br>' + esc(c.desc) : ''}${c.gen && c.gen.url ? '<br>角色图 ' + genPill(c.gen) : ''}</div></div>`); }).join('')}
+      ${ASSETS.map(([k, t]) => row(t, links(b.assets[k]).map((u, j) => `<a href="${esc(u)}" target="_blank" rel="noopener">链接 ${j + 1} ↗</a>`).join('　'))).join('')}
+    </table></div>
+    <div class="card"><h2>分镜</h2>${b.scenes.map((s, i) => `<table class="sumtable" style="margin-bottom:10px">
+      <tr><td><b>S${i + 1}</b></td><td><b>${esc(s.name || '（未命名）')}</b>　${esc(s.sec || '?')} 秒</td></tr>
+      ${row('画面', esc(s.visual).replace(/\n/g, '<br>'))}
+      ${row('台词', s.lines.filter(l => l.text.trim()).map(l => `<b>${esc(whoName(b, l.who))}</b>（${l.mode === 'vo' ? '旁白' : '对嘴'}）：${esc(l.text)}`).join('<br>'))}
+      ${row('字卡', esc(s.card))}${row('素材', esc(s.asset))}${row('❓ 待确认', esc(s.ask))}
+    </table>`).join('')}</div>
+    ${b.revisions && b.revisions.length ? `<div class="card"><h2>改稿记录</h2><table class="rev">${b.revisions.map(r => `<tr><td style="width:120px;color:var(--muted)">${new Date(r.at).toLocaleDateString()} · ${esc(r.where)}</td><td><del>${esc(r.from)}</del><br><ins>${esc(r.to)}</ins></td></tr>`).join('')}</table></div>` : ''}`;
+}
+function vStep3() { return summary(S.b) + `<p class="hint" style="text-align:center">请先把这份稿给客户看过、确认。按「交稿」后会再请你确认一次。</p>`; }
+function vDone(b) {
+  const link = location.origin + location.pathname + '?t=' + b.token;
+  return `<div class="card done-big"><div class="ok">✓</div><h1>交稿了！</h1>
+    <p class="sub">稿件编号 <b>${b.id}</b>，AI Video 组会尽快看。之后要改，到「找回我的稿」输入 <b>${esc(b.email)}</b> 就找得到，也可以用这个链接：</p>
+    <div class="copybox"><input type="text" readonly value="${esc(link)}"><button class="btn dark" onclick="navigator.clipboard.writeText('${esc(link)}'); toast('已复制')">复制</button></div>
+    <p style="margin-top:22px"><button class="btn light" onclick="go('start')">回首页</button> <button class="btn yellow" onclick="startNew()">再写一支</button></p></div>`;
+}
+function vFind() {
+  return `<button class="back" onclick="go('start')">← 回首页</button>
+    <div class="hero">
+      <h1>找回<b>我的稿</b></h1>
+      <p>输入你填过的 email，写到一半的草稿和交过的稿都会列在下面。草稿点「继续写」，交过的点「修改」。</p>
+      <form class="findrow" onsubmit="event.preventDefault(); doFind()">
+        <input type="email" id="findEmail" value="${esc(S.findEmail || '')}" placeholder="name@uptmarketing.com" autocomplete="email">
+        <button class="go" type="submit">查找 →</button>
+      </form>
+    </div>
+    <div id="findOut">${S.findHtml || ''}</div>`;
+}
+function statusPill(s) { return `<span class="pill st-${s}">${s}</span>`; }
+async function vAdmin() {
+  if (S.adminSel) {
+    const b = await api.get(S.adminSel);
+    return `<p><button class="linkbtn" onclick="S.adminSel=null; render()">← 全部稿件</button></p>
+      <div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h1 style="margin:0">${esc(b.client)} <span style="color:var(--muted);font-size:16px">${b.id}</span></h1>${statusPill(b.status)}</div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><input type="text" id="noteIn" placeholder="备注（退回时写原因）" style="flex:1;min-width:200px">
+      ${STATUSES.map(s => `<button class="btn ${s === '可以做' ? 'yellow' : 'light'}" onclick="doStatus('${b.token}','${s}')">${s}</button>`).join('')}</div>
+      ${(b.notes || []).length ? `<div class="hint" style="margin-top:10px">${b.notes.map(n => `${new Date(n.at).toLocaleString()} · ${n.status}：${esc(n.text)}`).join('<br>')}</div>` : ''}</div>` + adminGenCard(b) + summary(b);
+  }
+  const list = await api.list();
+  return `<div class="card"><h1>后台 · 全部稿件</h1><p class="sub">${list.length} 份。点一行看完整稿件、改状态。</p>
+    <table class="list"><tr><th>编号</th><th>交稿日</th><th>Marketer</th><th>客户</th><th>方案</th><th>状态</th></tr>
+    ${list.map(b => `<tr class="click" onclick="S.adminSel='${b.token}'; render()"><td>${b.id}</td><td>${new Date(b.updated).toLocaleDateString()}</td><td>${esc(b.name)}</td><td>${esc(b.client)}</td><td>${b.credits} cr · ${LANG[b.lang]}</td><td>${statusPill(b.status)}</td></tr>`).join('') || '<tr><td colspan="6" class="hint">还没有稿件</td></tr>'}
+    </table></div>`;
+}
+
+/* ---------- 角色图确认：我们生成好放上去，marketer 确认 ---------- */
+function genPill(g) {
+  if (!g || !g.url) return '<span class="pill st-草稿">还没生成</span>';
+  return g.status === 'OK' ? '<span class="pill st-可以做">已确认</span>' : g.status === '要改' ? '<span class="pill st-退回">要改</span>' : '<span class="pill st-待审">待确认</span>';
+}
+function genImg(url) {
+  if (!url) return '';
+  const id = (/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/.exec(url) || [])[1];
+  if (id) return `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="genimg" src="https://drive.google.com/thumbnail?id=${id}&sz=w800" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'btn light',textContent:'打开看角色图 ↗'}))"></a>`;
+  return /\.(jpe?g|png|webp)(\?|$)/i.test(url) || url.startsWith('img/') ? `<img class="genimg" src="${esc(url)}" alt="">` : `<a href="${esc(url)}" target="_blank" rel="noopener" class="btn light">打开看角色图 ↗</a>`;
+}
+function pendingCount(b) { return b.pending != null ? b.pending : (b.chars || []).filter(c => c.gen && c.gen.url && c.gen.status === '待确认').length; }
+function adminGenCard(b) {
+  return `<div class="card"><h2>角色图</h2><p class="sub">照 marketer 选的长相和描述生成好，把图片链接贴进来，marketer 会在「找回我的稿」看到并确认。</p>
+    ${b.chars.map((c, i) => { const f = faceOf(c.face), g = c.gen || {}; return `<div class="gencard">
+      ${f ? `<img class="facethumb" src="${f.img}" alt="">` : ''}
+      <div class="genmain"><b>${esc(c.code)} · ${esc(c.role)}</b> ${genPill(c.gen)}<div class="hint">长相 ${f ? f.code : '—'} · 穿着：${esc(c.outfitText)}${c.desc ? ' · ' + esc(c.desc) : ''}</div>
+        ${g.status === '要改' && g.note ? `<div class="warn">marketer 要改：${esc(g.note)}</div>` : ''}
+        <div class="linkrow" style="margin-top:8px"><input type="url" id="gen${i}" value="${esc(g.url || '')}" placeholder="生成好的角色图链接（Drive）"><button class="btn dark" onclick="doGen('${b.token}', ${i})">${g.url ? '换新图' : '放上去'}</button></div>
+      </div></div>`; }).join('')}
+  </div>`;
+}
+async function doGen(token, i) {
+  const url = ($('#gen' + i).value || '').trim(); if (!url) { toast('先贴图片链接'); return; }
+  await api.setGen(token, i, url); toast('已放上去，等 marketer 确认'); render();
+}
+async function vCheck() {
+  const b = await api.get(S.checkToken); if (!b) return '<div class="card">找不到这份稿</div>';
+  return `<button class="back" onclick="go('find')">← 回我的稿件</button>
+    <div class="card"><h1 style="margin-bottom:4px">确认角色图</h1><p class="sub">${esc(b.client)} · ${b.id}。看看角色是不是你要的样子：OK 就按「OK」；要改就写清楚改哪里。</p>
+    ${b.chars.map((c, i) => { const f = faceOf(c.face), g = c.gen || {}; return `<div class="gencard check">
+      <div class="genpics">${f ? `<figure><img class="facethumb" src="${f.img}" alt=""><figcaption>你选的长相</figcaption></figure>` : ''}${g.url ? `<figure>${genImg(g.url)}<figcaption>我们生成的</figcaption></figure>` : ''}</div>
+      <div class="genmain"><b>${esc(c.code)} · ${esc(c.role)}</b> ${genPill(c.gen)}<div class="hint">穿着：${esc(c.outfitText)}${c.desc ? ' · ' + esc(c.desc) : ''}</div>
+        ${g.url && g.status !== 'OK' ? `<textarea id="note${i}" placeholder="要改的话写这里，例：头发再短一点、衣服换浅蓝色">${esc(g.status === '要改' ? g.note || '' : '')}</textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn yellow" onclick="doCheck(${i}, 'OK')">OK，就这样</button><button class="btn light" onclick="doCheck(${i}, '要改')">要改</button></div>` : ''}
+        ${!g.url ? '<div class="hint">AI Video 组还在生成，好了会出现在这里。</div>' : ''}
+      </div></div>`; }).join('')}
+    </div>`;
+}
+async function doCheck(i, status) {
+  const note = (($('#note' + i) || {}).value || '').trim();
+  if (status === '要改' && !note) { toast('写一下要改哪里'); return; }
+  await api.checkChar(S.checkToken, i, status, note); toast(status === 'OK' ? '已确认' : '已送出，AI Video 组会照着改'); render();
+}
+
+async function render() {
+  const app = $('#app'); let html = '';
+  if (S.view === 'start') html = vStart();
+  else if (S.view === 'form') html = `<button class="back" onclick="go('${S.editing ? 'find' : 'start'}')">← ${S.editing ? '回我的稿件' : '回首页'}</button>${S.editing ? `<span class="hint" style="margin-left:10px">正在修改 <b>${esc(S.b.id || '')}</b>，改完在最后一步按「保存修改」</span>` : ''}` + stepper() + [vStep0, vStep1, vStep2, vStep3][S.step]();
+  else if (S.view === 'done') html = vDone(S.doneB);
+  else if (S.view === 'find') html = vFind();
+  else {
+    app.innerHTML = '<div class="card"><p class="sub" style="margin:0">载入中…</p></div>';
+    try { html = S.view === 'admin' ? await vAdmin() : await vCheck(); }
+    catch (e) { html = `<div class="card"><h2>打不开</h2><p class="sub">${esc(e.message)}</p><button class="btn light" onclick="render()">再试一次</button></div>`; }
+  }
+  app.innerHTML = html;
+  $('#bottom').hidden = S.view !== 'form';
+  if (S.view === 'form') {
+    $('#prevBtn').style.visibility = S.step ? 'visible' : 'hidden';
+    $('#nextBtn').textContent = S.step === 3 ? (S.editing ? '保存修改' : '交稿') : '下一步';
+    live(true);
+    if (S.step !== lastSyncStep && lastSyncStep !== -1 || (lastSyncStep === -1 && canServer())) flushSave(); else autosave();
+  }
+}
+/* ---------- 自动保存 ---------- */
+const LOCAL_KEY = 'brief.current';
+/* 两层保存：
+   1) 本机：停手 1.5 秒存一次（同一个位置覆盖，不会越存越多）
+   2) 服务器草稿：最多 30 秒一次，另外换步骤、离开页面时补存一次 */
+const SERVER_GAP = 30000;
+let saveTimer = null, serverTimer = null, serverDirty = false, lastServer = 0, lastSyncStep = -1;
+const hhmm = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+function canServer() { return !S.editing && /^\S+@\S+\.\S+$/.test((S.b.email || '').trim()); }
+function autosave() {
+  if (S.view !== 'form') return;
+  const b = S.b; if (!S.editing && !(b.email || b.name || b.client || b.credits)) return; // 空白的不存
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    if (S.view !== 'form') return;
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ b: S.b, step: S.step, editing: S.editing, at: Date.now() })); } catch (e) {}
+    if (S.editing) { setSaveState('修改还没交出，按到最后「保存修改」才算数'); return; }
+    if (!canServer()) { setSaveState('已存在这台电脑 · 填了 email 才能换电脑继续写'); return; }
+    serverDirty = true;
+    setSaveState('已存在这台电脑 · ' + hhmm());
+    if (!serverTimer) serverTimer = setTimeout(syncServer, Math.max(0, SERVER_GAP - (Date.now() - lastServer)));
+  }, 1500);
+}
+let syncing = Promise.resolve();
+function syncServer() {
+  clearTimeout(serverTimer); serverTimer = null;
+  if (!serverDirty || S.view !== 'form' || !canServer()) return syncing;
+  serverDirty = false; lastServer = Date.now(); lastSyncStep = S.step;
+  syncing = syncing.then(async () => {
+    try {
+      S.b.draftToken = await api.saveDraft(S.b, S.step);
+      setSaveState('已自动保存 · ' + hhmm() + '　换电脑也能在「找回我的稿」继续写');
+    } catch (e) {
+      serverDirty = true; // 下次再补存；这台电脑上已经有一份
+      setSaveState('已存在这台电脑 · 服务器暂时没存上，等下会再试');
+    }
+  });
+  return syncing;
+}
+function flushSave() { // 换步骤、离开页面：马上补存
+  if (S.view !== 'form') return;
+  clearTimeout(saveTimer);
+  try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ b: S.b, step: S.step, editing: S.editing, at: Date.now() })); } catch (e) {}
+  if (canServer()) { serverDirty = true; syncServer(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
+function setSaveState(t) { const el = $('#saveState'); if (el) el.textContent = t; }
+function localDraft() { try { const d = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); return d && d.b ? d : null; } catch (e) { return null; } }
+function clearLocal() { try { localStorage.removeItem(LOCAL_KEY); } catch (e) {} }
+function resumeLocal() { const d = localDraft(); if (!d) return; S.b = d.b; S.step = d.step || 0; S.editing = d.editing || null; S.errors = {}; S.view = 'form'; render(); scrollTo(0, 0); }
+async function resumeDraft(token) {
+  const d = await api.get(token); if (!d) { toast('找不到这份草稿'); return; }
+  S.b = JSON.parse(JSON.stringify(d)); S.b.draftToken = d.token; S.step = d._step || 0; S.editing = null; S.errors = {}; S.view = 'form';
+  ['token', 'id', 'status', 'ver', '_step', 'revisions', 'notes', 'created', 'updated'].forEach(k => delete S.b[k]); // 草稿还不是正式稿
+  render(); scrollTo(0, 0);
+}
+async function dropLocal() {
+  const d = localDraft(); if (d && d.b && d.b.draftToken) await api.dropDraft(d.b.draftToken);
+  clearLocal(); render();
+}
+function live(fromRender) {
+  if (!fromRender) autosave();
+  const b = S.b, L = lim(b);
+  $('#sumLine').textContent = L ? `${b.credits} credits · ${LANG[b.lang]} · 上限 ${L.max} 秒 / ${L.words} ${UNIT[b.lang]}` : '';
+  if (!fromRender && S.step === 2) { const m = $('#meter'); if (m) m.outerHTML = meter(); }
+}
+
+/* ---------- 动作 ---------- */
+function go(v) { S.view = v; S.errors = {}; try { history.replaceState(null, '', location.pathname + (v === 'admin' ? (LIVE ? '?k=' + ADMIN_KEY : '?admin=1') : '')); } catch (e) {} render(); scrollTo(0, 0); }
+function startNew() { S.b = blank(); S.step = 0; S.editing = null; go('form'); }
+function jump(i) { if (i <= S.step || [...Array(i).keys()].every(k => validate(k))) { S.step = i; S.errors = {}; } render(); scrollTo(0, 0); }
+function prevStep() { if (S.step) { S.step--; S.errors = {}; render(); scrollTo(0, 0); } }
+async function nextStep() {
+  if (!validate(S.step)) { render(); const e = document.querySelector('.err'); if (e) e.scrollIntoView({ block: 'center' }); return; }
+  if (S.step < 3) {
+    S.step++;
+    if (S.step === 2) S.b.scenes.forEach(s => { if (!s.lines.length) s.lines.push({ who: S.b.chars[0].code, mode: 'lip', text: '' }); });
+    render(); scrollTo(0, 0); return;
+  }
+  S.ack = { seen: false, rule: false }; renderConfirm();
+}
+/* 交稿前确认：客户看过并确认 + 改稿规则 */
+const RULE_VER = 'v1-2026-12-01';
+function renderConfirm() {
+  const a = S.ack, ok = a.seen && a.rule;
+  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this){S.ack=null; $('#modal').innerHTML=''}"><div class="box confirm">
+    <h2>交稿前确认</h2>
+    <p class="sub" style="margin-bottom:14px">AI 视频一开始生成就会花 credits。交给我们之前，请先确认客户已经看过、也同意这份稿。</p>
+    <div class="rules">
+      <div class="rule-no"><b>✕ 出片后不接受大改</b><ul><li>换人物、换样貌或穿着</li><li>换场景、换地点</li><li>改剧情、改画面内容、加新的场次</li><li>改对嘴台词（嘴型要整段重新生成）</li></ul></div>
+      <div class="rule-ok"><b>✓ 只接受小改</b><ul><li>字卡、字幕的错字</li><li>Logo、电话、地址这类资料更正</li><li>背景音乐、音量</li><li>剪辑顺序、长短微调</li></ul></div>
+    </div>
+    <p class="hint" style="margin:10px 0 16px">原因：AI 视频每改一次就要重新生成，会多花 credits 和费用，所以大改不能接。</p>
+    <label class="ack"><input type="checkbox" ${a.seen ? 'checked' : ''} onchange="S.ack.seen=this.checked; renderConfirm()"><span>客户已经看过这份稿（人物、场景、分镜、台词），也确认没问题</span></label>
+    <label class="ack"><input type="checkbox" ${a.rule ? 'checked' : ''} onchange="S.ack.rule=this.checked; renderConfirm()"><span>我已经跟客户讲清楚：出片后只能小改，不接受大改</span></label>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap">
+      <button class="btn light" onclick="S.ack=null; $('#modal').innerHTML=''">再检查一下</button>
+      <button class="btn dark" ${ok ? '' : 'disabled'} onclick="doSubmit()">${S.editing ? '确认，保存修改' : '确认，交稿'}</button>
+    </div>
+  </div></div>`;
+}
+async function doSubmit() {
+  clearTimeout(saveTimer); clearTimeout(serverTimer); serverTimer = null; serverDirty = false;
+  await syncing; // 等正在存的草稿存完，拿到它的编号，交稿时才会把草稿转正，不会多一份
+  $('#modal').innerHTML = '';
+  const btn = $('#nextBtn'); btn.disabled = true;
+  const out = JSON.parse(JSON.stringify(S.b)); out.scenes.forEach(s => s.lines = s.lines.filter(l => l.text.trim()));
+  out.confirm = { at: new Date().toISOString(), by: out.name, ver: RULE_VER };
+  if (S.editing) out.token = S.editing;
+  let saved;
+  try { saved = await api.submit(out); }
+  catch (e) { btn.disabled = false; S.ack = null; toast(e.message, 6000); return; }
+  clearTimeout(saveTimer); clearLocal();
+  btn.disabled = false; S.ack = null; S.doneB = saved; S.view = 'done'; render(); scrollTo(0, 0);
+}
+function addChar() { const used = S.b.chars.map(c => c.code); S.b.chars.push(newChar('ABCDEF'.split('').find(c => !used.includes(c)))); render(); }
+function delChar(i) {
+  const code = S.b.chars[i].code; S.b.chars.splice(i, 1);
+  S.b.scenes.forEach(s => s.lines.forEach(l => { if (l.who === code) l.who = S.b.chars[0].code; }));
+  render();
+}
+function addScene() { const s = newScene(); s.lines.push({ who: S.b.chars[0].code, mode: 'lip', text: '' }); S.b.scenes.push(s); render(); }
+function delScene(i) { S.b.scenes.splice(i, 1); render(); }
+function moveScene(i, d) { const a = S.b.scenes; [a[i], a[i + d]] = [a[i + d], a[i]]; render(); }
+async function doFind() {
+  const em = $('#findEmail').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(em)) { toast('请输入正确的 email'); return; }
+  S.findEmail = em;
+  const list = await api.findByEmail(em);
+  S.findHtml = list.length
+    ? `<div class="card"><h2>${list.length} 份稿</h2><div class="mine">${list.map(b => b.status === '草稿' ? `
+        <div class="mine-row draft">
+          <div class="mine-main"><b>${esc(b.client || '（还没写客户）')}</b><span>写到第 ${(b._step || 0) + 1} 步「${STEPS[b._step || 0]}」 · 最后保存 ${new Date(b.updated).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
+          ${statusPill('草稿')}
+          <button class="btn yellow" onclick="resumeDraft('${b.token}')">继续写 →</button>
+        </div>` : `
+        <div class="mine-row">
+          <div class="mine-main"><b>${esc(b.client || '（没写客户）')}</b><span>${b.id} · ${b.credits} credits · ${LANG[b.lang] || ''} · ${new Date(b.updated).toLocaleDateString()}</span></div>
+          ${pendingCount(b) ? `<button class="btn yellow" onclick="S.checkToken='${b.token}'; go('check')">${pendingCount(b)} 个角色图等你确认 →</button>` : statusPill(b.status)}
+          <button class="btn dark" onclick="openEdit('${b.token}')">修改 →</button>
+        </div>`).join('')}</div></div>`
+    : `<div class="card"><p class="sub" style="margin:0">这个 email 还没有稿。确定是填过的那个吗？</p></div>`;
+  $('#findOut').innerHTML = S.findHtml;
+}
+async function openEdit(token) {
+  const b = await api.get(token); if (!b) { toast('找不到这份稿'); return; }
+  S.b = JSON.parse(JSON.stringify(b)); S.editing = b.token; S.step = 0; S.view = 'form'; S.errors = {};
+  render(); scrollTo(0, 0);
+}
+async function doStatus(token, s) { const note = ($('#noteIn') || {}).value || ''; if (s === '退回' && !note.trim()) { toast('退回要写原因'); return; } await api.setStatus(token, s, note.trim()); toast('已改成「' + s + '」'); render(); }
+function toast(t, ms) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 1800); }
+/* 按钮的动作出错时：提示原因，不要整页卡住 */
+function guard(fn) { return async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message || '出错了，请再试一次。', 5000); } }; }
+
+/* 改稿：台词、字卡有变的场次自动记进改稿记录 */
+function linesText(b, s) { return (s.lines || []).map(l => whoName(b, l.who) + (l.mode === 'vo' ? '（旁白）' : '') + '：' + l.text).join('\n'); }
+function diffLines(old, nu) {
+  const out = [];
+  nu.scenes.forEach((s, i) => {
+    const o = old.scenes[i] || { lines: [] };
+    const a = linesText(old, o), z = linesText(nu, s);
+    if (a !== z) out.push({ where: `S${i + 1} 台词`, from: a || '（空）', to: z || '（删掉）' });
+    if ((o.card || '') !== (s.card || '')) out.push({ where: `S${i + 1} 字卡`, from: o.card || '（空）', to: s.card || '（删掉）' });
+  });
+  return out;
+}
+
+/* ---------- 启动 ---------- */
+(async function boot() {
+  ['doFind', 'openEdit', 'resumeDraft', 'dropLocal', 'doGen', 'doCheck', 'doStatus'].forEach(n => { window[n] = guard(window[n]); });
+  const q = new URLSearchParams(location.search);
+  if (LIVE ? ADMIN_KEY : q.get('admin')) S.view = 'admin';
+  else if (q.get('t')) {
+    try {
+      const b = await api.get(q.get('t'));
+      if (b && b.status === '草稿') { await resumeDraft(b.token); drawSkip(); return; }
+      if (b) { S.b = JSON.parse(JSON.stringify(b)); S.editing = b.token; S.view = 'form'; S.step = 0; }
+      else toast('找不到这份稿，链接可能不完整', 4000);
+    } catch (e) { toast(e.message, 5000); }
+  }
+  drawSkip();
+  render();
+})();
+</script>
+</body>
+</html>
