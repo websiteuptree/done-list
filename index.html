@@ -1929,7 +1929,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
 
   function names(day) {
     const list = state.designers.filter((n) => !day || !isGone(n, day));
-    allCases().concat(allRevs()).forEach((c) => { if (c.designer && !list.includes(c.designer)) list.push(c.designer); });
+    allCases().concat(allRevs()).forEach((c) => { if (c.designer && !list.includes(c.designer) && (!day || c.date === day)) list.push(c.designer); });
     return list;
   }
   function dayData(d) {
@@ -2135,8 +2135,9 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     $("tRevs").textContent = String(dd.revs.length);
     const done = new Set(dd.cases.concat(dd.revs, dd.progs).map((c) => c.designer));
     const off = offOn(d);
-    const miss = state.designers.filter((n) => !done.has(n) && !off.leave.has(n)).length;
-    const onLeave = state.designers.filter((n) => !done.has(n) && off.leave.has(n)).length;
+    const here = state.designers.filter((n) => !isGone(n, d));
+    const miss = here.filter((n) => !done.has(n) && !off.leave.has(n)).length;
+    const onLeave = here.filter((n) => !done.has(n) && off.leave.has(n)).length;
     const rest = isWeekend(d) || off.holiday;
     $("tMiss").textContent = rest ? "—" : String(miss);
     $("tMissLbl").textContent = off.holiday ? "全组假期" : isWeekend(d) ? "周末" : (miss ? "人还没交" : "全员交了") + (onLeave ? " · " + onLeave + " 人请假" : "");
@@ -2199,7 +2200,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     days.forEach((d) => hr.appendChild(el("th", { class: d === today() ? "today" : "" }, shortDay(d))));
     thead.appendChild(hr); tbl.appendChild(thead);
     const tb = el("tbody");
-    const list = state.designers.slice();
+    const list = state.designers.filter((n) => !isGone(n, days[0]));
     if (state.me && list.includes(state.me) && !state.viewer) { list.splice(list.indexOf(state.me), 1); list.unshift(state.me); }
     list.forEach((name) => {
       const tr = el("tr");
@@ -3745,7 +3746,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   $("calFrom").addEventListener("change", () => { if ($("calFrom").value && (!$("calTo").value || $("calTo").value < $("calFrom").value)) $("calTo").value = $("calFrom").value; });
   function renderCalForm() {
     const who = $("calWho"); who.textContent = "";
-    state.designers.forEach((n) => {
+    state.designers.filter((n) => !isGone(n, today()) || state.calWho.includes(n)).forEach((n) => {
       const b = el("button", { type: "button", class: "chip small", "aria-pressed": String(state.calWho.includes(n)) }, n);
       b.addEventListener("click", () => { state.calWho = state.calWho.includes(n) ? state.calWho.filter((x) => x !== n) : state.calWho.concat(n); renderCalForm(); });
       who.appendChild(b);
