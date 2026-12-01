@@ -3908,6 +3908,35 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     if (saved) { root.classList.add("side-mini"); requestAnimationFrame(() => set(true)); }
     $("sideToggle").addEventListener("click", () => set(!root.classList.contains("side-mini")));
   })();
+  let ackShown = false;
+  function showAck() {
+    const mm = location.hash.match(/^#ack-(\d{4}-\d{2})(-ok)?$/); if (!mm || ackShown || state.viewer || state.watch) return;
+    ackShown = true;
+    const m = mm[1], label = Number(m.slice(5)) + " 月";
+    const bg = el("div", { class: "o-shot-bg" }), box = el("div", { class: "o-shot", role: "dialog", "aria-modal": "true", "aria-label": label + " report 确认" });
+    const close = () => { bg.remove(); history.replaceState(null, "", location.pathname + location.search + "#daily"); };
+    box.appendChild(el("h3", null, label + " report"));
+    const sub = el("div", { class: "o-sub" }, "对过附件的 PDF 之后，在这里回复 Jie Yi。"); box.appendChild(sub);
+    const note = el("textarea", { maxlength: "500", placeholder: "哪里要改？例如：11/12 那个 case 漏了 / 数量应该是 2", style: "width:100%;min-height:90px;margin-top:6px", hidden: "" });
+    box.appendChild(note);
+    const msg = el("span", { class: "o-msg grow" }), btns = el("div", { class: "o-btns" });
+    const send = async (ok) => {
+      msg.textContent = "送出中…"; btns.querySelectorAll("button").forEach((b) => b.disabled = true);
+      try { await call("reportAck", { month: m, ok: ok, note: note.value.trim() }); close(); oToast(ok ? "已告诉 Jie Yi：没问题" : "已告诉 Jie Yi 要改的地方"); }
+      catch (e) { msg.textContent = errMsg(e); btns.querySelectorAll("button").forEach((b) => b.disabled = false); }
+    };
+    const paint = (fix) => {
+      btns.textContent = ""; btns.appendChild(msg);
+      const b = (t, cls, fn) => { const x = el("button", { type: "button", class: cls || "" }, t); x.addEventListener("click", fn); btns.appendChild(x); };
+      if (fix) { note.hidden = false; note.focus(); b("送出", "main", () => { if (!note.value.trim()) { msg.textContent = "写一下哪里要改"; return; } send(false); }); b("其实没问题", "ok", () => send(true)); }
+      else { note.hidden = true; b("有地方要改", "", () => paint(true)); b("没问题", "ok", () => send(true)); }
+      b("关闭", "", close);
+    };
+    box.appendChild(btns); bg.appendChild(box); document.body.appendChild(bg);
+    bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
+    paint(!mm[2]);
+    call("reportAck", { month: m, peek: true }).then((a) => { if (a) sub.textContent = "你 " + new Date(a.at).toLocaleString() + " 回复过：" + (a.ok ? "没问题" : "要改（" + (a.note || "") + "）") + "。可以再回复一次。"; }).catch(() => {});
+  }
   let started = false;
   function start(d) {
     applyBoot(d);
@@ -3919,6 +3948,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     renderAll();
     setView(location.hash.slice(1), true);   // re-apply now that admin status is known
     ready();
+    showAck();
     startTimers();
     if (state.videoTeam) loadVideoOpen();
     // Warm up the other pages while the person reads the first one, so switching tabs does not wait.
