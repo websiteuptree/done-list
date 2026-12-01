@@ -406,6 +406,12 @@ table { border-collapse: collapse; width: 100%; }
 .o-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 12px; }
 .o-tools .chips { gap: 6px; }
 .o-tools .chip { padding: 5px 12px; font-size: 13px; }
+.o-grp { display: inline-flex; align-items: center; gap: 8px; padding: 4px 5px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .55); }
+.o-grp-l { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.o-grp .chip { border-color: transparent; background: transparent; }
+.o-grp .chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.o-grp.st .chip[data-v="todo"][aria-pressed="true"] { background: #E8833A; border-color: #E8833A; color: #fff; }
+.o-grp.st .chip[data-v="done"][aria-pressed="true"] { background: #2E9E5B; border-color: #2E9E5B; color: #fff; }
 .o-tools input { flex: 1 1 200px; max-width: 300px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 13px; background: var(--field); }
 .list th.o-okh, .list td.o-okc { width: 56px; text-align: center; }
 .o-ok { width: 18px; height: 18px; accent-color: #2E9E5B; cursor: pointer; vertical-align: middle; }
@@ -759,6 +765,11 @@ button.vd-kind:hover { filter: brightness(1.08); box-shadow: 0 0 0 2px #fff, 0 0
 html.watch .panel.entry, html.watch #vProfile, html.watch #vMine, html.watch .vd-wk-edit, html.watch #vdNew, html.watch #vdQuotaBtn, html.watch .vd-ed, html.watch .vdlist td:last-child .undo { display: none !important; }
 html.watch .vdlist .cell, html.watch .vdlist .vd-desbtn, html.watch .vdlist button.vd-kind { pointer-events: none; }
 .vd-stat.kind.on { outline: 2px solid #2F6DB5; }
+.cb-stats { margin: 14px 0 4px; }
+.cb-stats .vd-stat { cursor: default; }
+.cb-stats .vd-stat b small { font-size: 14px; font-weight: 400; margin-left: 2px; }
+#cbMonths tr.on td { background: rgba(238, 188, 35, .14); }
+#cbMonths tr { cursor: pointer; }
 .vd-kindrow { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; }
 .og-vmeta { display: flex; flex-direction: column; gap: 6px; }
 .og-vmeta .chips { gap: 6px; }
@@ -1163,6 +1174,11 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       <h2>AI 成本排行</h2>
       <div class="monthnav"><button type="button" id="cbPrev" aria-label="上个月">‹</button><b id="cbMonth">—</b><button type="button" id="cbNext" aria-label="下个月">›</button><button type="button" class="plainbtn" id="cbAll" style="margin-left:8px">全部</button></div>
     </div>
+    <div class="vd-stats cb-stats" id="cbStats"></div>
+    <div class="panel">
+      <div class="sec-head"><h3 style="margin:0">每月总览</h3><span class="hint">日期 = 这个月第一笔到最后一笔生成</span></div>
+      <div class="scroll"><table class="list cb-table"><thead><tr><th>月份</th><th>日期</th><th class="r">项目</th><th class="r">Credits</th><th class="r">总花费</th><th class="r">生成 / 留用</th><th class="r">使用率</th><th class="r">试错率</th><th class="r">每支成片</th></tr></thead><tbody id="cbMonths"></tbody></table></div>
+    </div>
     <div class="panel">
       <div class="sec-head"><h3 style="margin:0">设计师排行</h3><span class="hint" id="cbHint">使用率 = 留用 ÷ 生成；点表头可以换排序</span></div>
       <div class="scroll"><table class="list cb-table"><thead id="cbHead"></thead><tbody id="cbBody"></tbody></table></div>
@@ -1248,7 +1264,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         <div class="monthnav"><button type="button" id="oPrev" aria-label="上个月">‹</button><b id="oMonth">—</b><button type="button" id="oNext" aria-label="下个月">›</button></div>
       </div>
       <p class="help" id="oSummary" style="margin:0 0 10px"></p>
-      <div class="o-tools" id="oTools" hidden><div class="chips" id="oFDes" role="group" aria-label="外包给"></div><div class="chips" id="oFSt" role="group" aria-label="批准状态"></div><input type="search" id="oSearch" placeholder="搜 Case Name 或 Marketer" autocomplete="off"></div>
+      <div class="o-tools" id="oTools" hidden><div class="o-grp"><span class="o-grp-l">外包给</span><div class="chips" id="oFDes" role="group" aria-label="外包给"></div></div><div class="o-grp st"><span class="o-grp-l">批准</span><div class="chips" id="oFSt" role="group" aria-label="批准状态"></div></div><input type="search" id="oSearch" placeholder="搜 Case Name 或 Marketer" autocomplete="off"></div>
       <div class="scroll"><table class="list"><thead><tr><th class="o-okh">已批</th><th>要图日期</th><th>外包给</th><th>Marketer</th><th>Case Name</th><th>Design 类型</th><th>数量</th><th>为什么外包</th><th>备注</th><th></th></tr></thead><tbody id="oBody"></tbody></table></div>
       <p class="empty" id="oEmpty" hidden>这个月还没有 Outsource 记录。</p>
     </div>
@@ -2398,8 +2414,46 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   const CB_DEFAULT_DIR = { projects: -1, rm: -1, gen: -1, useRate: -1, trialRate: 1, perKept: 1 };   // the "better" end first
   const rmFmt = (x) => "RM " + Number(x || 0).toFixed(2);
   function cbRate(x) { const w = Math.max(0, Math.min(100, Number(x) || 0)); const s = el("span", { class: "cb-rate" }); s.appendChild(el("b", null, (Number(x) || 0).toFixed(1) + "%")); const i = el("i"); i.style.setProperty("--w", w + "%"); s.appendChild(i); return s; }
+  function renderCostTotals(d, month) {
+    const box = $("cbStats"); box.textContent = "";
+    const bm = (d && d.byMonth) || [];
+    const md = (iso) => iso ? Number(iso.slice(8, 10)) + "/" + Number(iso.slice(5, 7)) : "";
+    let t;
+    if (month === "all") {
+      t = bm.reduce((a, b) => ({ projects: a.projects + b.projects, credits: a.credits + b.credits, rm: a.rm + b.rm, gen: a.gen + b.gen, kept: a.kept + b.kept, trial: a.trial + b.trialRate * b.gen / 100,
+        from: !a.from || (b.from && b.from < a.from) ? b.from : a.from, to: !a.to || b.to > a.to ? b.to : a.to }), { projects: 0, credits: 0, rm: 0, gen: 0, kept: 0, trial: 0, from: "", to: "" });
+      t.useRate = t.gen ? t.kept / t.gen * 100 : 0; t.trialRate = t.gen ? t.trial / t.gen * 100 : 0; t.perKept = t.kept ? t.rm / t.kept : 0;
+    } else t = bm.find((x) => x.month === month) || null;
+    const card = (val, label, sub) => { const c = el("div", { class: "vd-stat" }); const b = el("b"); b.textContent = val; if (sub) b.appendChild(el("small", null, sub)); c.appendChild(b); c.appendChild(el("span", null, label)); box.appendChild(c); };
+    if (t && t.projects) {
+      card(rmFmt(t.rm), "总花费");
+      card(String(Math.round(t.credits * 100) / 100), "Credits 用了", "cr");
+      card(String(t.projects), "项目");
+      card(t.gen + " / " + t.kept, "生成 / 留用");
+      card((Number(t.useRate) || 0).toFixed(1) + "%", "使用率");
+      card(t.kept ? rmFmt(t.perKept) : "—", "每支成片");
+      card(t.from ? (md(t.from) + (t.to && t.to !== t.from ? " – " + md(t.to) : "")) : "—", "生成日期");
+    }
+    const tb = $("cbMonths"); tb.textContent = "";
+    bm.forEach((x) => {
+      const tr = el("tr", x.month === month ? { class: "on" } : null);
+      tr.appendChild(el("td", { style: "font-weight:600" }, monthLabel(x.month)));
+      tr.appendChild(el("td", { class: "d num" }, x.from ? md(x.from) + (x.to && x.to !== x.from ? " – " + md(x.to) : "") : "—"));
+      tr.appendChild(el("td", { class: "r num" }, String(x.projects)));
+      tr.appendChild(el("td", { class: "r num" }, String(x.credits)));
+      const rm = el("td", { class: "r num" }); rm.appendChild(el("b", null, rmFmt(x.rm))); tr.appendChild(rm);
+      tr.appendChild(el("td", { class: "r num" }, x.gen + " / " + x.kept));
+      const u = el("td", { class: "r" }); u.appendChild(cbRate(x.useRate)); tr.appendChild(u);
+      tr.appendChild(el("td", { class: "r num" }, (Number(x.trialRate) || 0).toFixed(1) + "%"));
+      tr.appendChild(el("td", { class: "r num" }, x.kept ? rmFmt(x.perKept) : "—"));
+      tr.addEventListener("click", () => { state.cb.month = x.month; loadCost(); });
+      tb.appendChild(tr);
+    });
+    if (d && !bm.length) tb.appendChild(el("tr")).appendChild(el("td", { colspan: "9", class: "empty" }, "还没有成本报告。"));
+  }
   function renderCost() {
     const st = state.cb, d = st.data;
+    renderCostTotals(d, st.month);
     $("cbMonth").textContent = st.month === "all" ? "全部月份" : monthLabel(st.month);
     $("cbAll").setAttribute("aria-pressed", String(st.month === "all"));
     const head = $("cbHead"); head.textContent = ""; const hr = el("tr");
@@ -2528,7 +2582,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     $("oTools").hidden = !all.length;
     const chipRow = (box, items, cur, set) => {
       box.textContent = "";
-      items.forEach(([v, label]) => { const b = el("button", { type: "button", class: "chip", "aria-pressed": String(v === cur) }, label); b.addEventListener("click", () => { set(v); renderOut(state.oData); }); box.appendChild(b); });
+      items.forEach(([v, label]) => { const b = el("button", { type: "button", class: "chip", "data-v": v || "all", "aria-pressed": String(v === cur) }, label); b.addEventListener("click", () => { set(v); renderOut(state.oData); }); box.appendChild(b); });
     };
     const desNames = [...new Set(all.map((r) => r.designer))];
     if (state.oFDes && desNames.indexOf(state.oFDes) < 0) state.oFDes = "";
