@@ -1367,7 +1367,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       <div class="split">
         <div class="panel"><div class="sec-head"><h2>每人 case 数</h2></div><div class="bars" id="byPerson"></div></div>
         <div class="panel"><div class="sec-head"><h2>Design Type</h2></div><div class="bars" id="byType"></div></div>
-        <div class="panel"><div class="sec-head"><h2>Marketer Top 8</h2></div><div class="bars" id="byMarketer"></div></div>
+        <div class="panel"><div class="sec-head"><h2>每个 Marketer 的 case 数</h2></div><div class="bars" id="byMarketer"></div></div>
       </div>
     </div>
 
@@ -2825,7 +2825,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     mm.cases.forEach((c) => pm.set(c.designer || "未填", (pm.get(c.designer || "未填") || 0) + qtyOf(c)));
     renderBars("byPerson", [...pm.entries()].sort((a, b) => b[1] - a[1]), 0, mm.loaded);
     renderBars("byType", types, 0, mm.loaded);
-    renderBars("byMarketer", sumBy(mm.cases, "marketer"), 8, mm.loaded);
+    renderBars("byMarketer", sumBy(mm.cases, "marketer"), 0, mm.loaded);   // every marketer, not just the top 8
     const keep = $("listFilter").value;
     $("listFilter").textContent = "";
     $("listFilter").appendChild(el("option", { value: "" }, "全部设计师"));
