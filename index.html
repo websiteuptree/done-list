@@ -439,6 +439,11 @@ table { border-collapse: collapse; width: 100%; }
 .o-shot .o-msg { font-size: 12px; color: var(--muted); }
 .o-toast { position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 12px); background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; z-index: 950; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
 .o-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.m-ack { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; margin: 0 0 12px; border-radius: 14px; background: rgba(238, 188, 35, .18); border: 1px solid rgba(238, 188, 35, .6); font-size: 13.5px; }
+.m-ack .grow { flex: 1; }
+.m-ack button { border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; border: 1px solid #2E9E5B; background: #2E9E5B; color: #fff; font-weight: 600; cursor: pointer; }
+.m-ack button.plain { background: transparent; color: var(--muted); border-color: transparent; font-weight: 400; }
+.list tr.m-edit td { background: rgba(0, 0, 0, .03); }
 .o-toast::before { content: "✓ "; color: #6EE7A0; }
 .list td a { font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) { .bar-fill { transition: width .35s ease; } .card { transition: box-shadow .2s; } }
@@ -1163,6 +1168,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
           <select id="mWho" aria-label="看谁" hidden></select>
         </div>
       </div>
+      <div class="m-ack" id="mAckBar" hidden></div>
+      <p class="help" id="mFixHint" hidden style="margin:0 0 6px"></p>
       <p class="help" id="mTypes" style="margin:0 0 10px"></p>
       <div class="scroll"><table class="list"><thead id="mHead"></thead><tbody id="mBody"></tbody></table></div>
       <p class="empty" id="mEmpty" hidden>这个月还没有登记。</p>
@@ -2019,7 +2026,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         state.editing = ""; if (og) state.ogOpen = ""; renderAll();
       } catch (e) { st.textContent = errMsg(e); st.className = "status bad"; save.disabled = false; }
     });
-    cancel.addEventListener("click", () => { state.editing = ""; if (og) { state.ogOpen = ""; renderAll(); } else renderBoard(); });
+    cancel.addEventListener("click", () => { state.editing = ""; if (og) state.ogOpen = ""; renderAll(); });
     let armT = null;
     del.addEventListener("click", async () => {
       if (!del.classList.contains("arm")) { del.classList.add("arm"); del.textContent = og ? "确定删除？记过的进度也会一起删掉" : "确定删除？"; armT = setTimeout(() => { del.classList.remove("arm"); del.textContent = delLbl; }, 6000); return; }
@@ -3673,7 +3680,24 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     $("mTypes").textContent = isC && byType.size ? [...byType.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => k + " " + n).join(" · ") : "";
     $("mCases").setAttribute("aria-selected", String(isC)); $("mRevs").setAttribute("aria-selected", String(!isC));
     const head = $("mHead"); head.textContent = ""; const hr = el("tr");
-    (isC ? ["日期", "Case Name", "Marketer", "Design Type", "QTT", "Content", "Final Design", "Remarks"] : ["日期", "Case Name", "Marketer", "改了什么", "链接"]).forEach((h) => hr.appendChild(el("th", null, h)));
+    const canFix = !state.watch && (who === state.me || canManage());
+    const cols = (isC ? ["日期", "Case Name", "Marketer", "Design Type", "QTT", "Content", "Final Design", "Remarks"] : ["日期", "Case Name", "Marketer", "改了什么", "链接"]).concat(canFix ? [""] : []);
+    cols.forEach((h) => hr.appendChild(el("th", null, h)));
+    $("mFixHint").hidden = !(canFix && who === state.me);
+    $("mFixHint").textContent = "资料有错就点右边的「修改」；漏掉的 case 到「每日登记」把日期选回那天补登。";
+    const bar = $("mAckBar"); bar.textContent = "";
+    bar.hidden = !(state.ackMonth && who === state.me);
+    if (!bar.hidden) {
+      bar.appendChild(el("span", { class: "grow" }, Number(state.ackMonth.slice(5)) + " 月的资料改好之后，按这里告诉 Jie Yi："));
+      const ok = el("button", { type: "button" }, "改好了，没问题");
+      ok.addEventListener("click", async () => {
+        ok.disabled = true;
+        try { await call("reportAck", { month: state.ackMonth, ok: true }); state.ackMonth = ""; oToast("已告诉 Jie Yi：没问题"); renderMine(); } catch (e) { ok.disabled = false; alert(errMsg(e)); }
+      });
+      const later = el("button", { type: "button", class: "plain" }, "等下再说");
+      later.addEventListener("click", () => { state.ackMonth = ""; renderMine(); });
+      bar.appendChild(ok); bar.appendChild(later);
+    }
     head.appendChild(hr);
     const qn = norm(state.mq || "");
     const rows = (isC ? cases : revs).filter((c) => !qn || norm(c.client).includes(qn))
@@ -3689,7 +3713,17 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       tr.appendChild(el("td", null, c.marketer || "—"));
       if (isC) { tr.appendChild(el("td", null, c.type || "")); tr.appendChild(el("td", { class: "q num" }, String(qtyOf(c)))); tr.appendChild(contentTd(c.content)); tr.appendChild(linkTd(c.link)); tr.appendChild(el("td", { class: "note" }, c.note || "")); }
       else { tr.appendChild(el("td", { class: "note" }, c.what || "")); tr.appendChild(linkTd(c.link)); }
+      const key = (isC ? "cases" : "revs") + ":" + c.id;
+      if (canFix) {
+        const b = el("button", { type: "button", class: "undo" }, state.editing === key ? "收起" : "修改");
+        b.addEventListener("click", () => { state.editing = state.editing === key ? "" : key; renderMine(); });
+        const td = el("td"); td.appendChild(b); tr.appendChild(td);
+      }
       body.appendChild(tr);
+      if (canFix && state.editing === key) {
+        const er = el("tr", { class: "m-edit" }), td = el("td", { colspan: String(cols.length) });
+        td.appendChild(editForm(c, isC ? "cases" : "revs")); er.appendChild(td); body.appendChild(er);
+      }
     });
   }
   $("mCases").addEventListener("click", () => { state.mtab = "cases"; renderMine(); });
@@ -3916,25 +3950,30 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const bg = el("div", { class: "o-shot-bg" }), box = el("div", { class: "o-shot", role: "dialog", "aria-modal": "true", "aria-label": label + " report 确认" });
     const close = () => { bg.remove(); history.replaceState(null, "", location.pathname + location.search + "#daily"); };
     box.appendChild(el("h3", null, label + " report"));
-    const sub = el("div", { class: "o-sub" }, "对过附件的 PDF 之后，在这里回复 Jie Yi。"); box.appendChild(sub);
-    const note = el("textarea", { maxlength: "500", placeholder: "哪里要改？例如：11/12 那个 case 漏了 / 数量应该是 2", style: "width:100%;min-height:90px;margin-top:6px", hidden: "" });
+    const sub = el("div", { class: "o-sub" }, "有错就自己去「我的Case总数」改，改好再回来按「没问题」。自己改不了的，按「要 Jie Yi 帮忙」写下来。"); box.appendChild(sub);
+    const note = el("textarea", { maxlength: "500", placeholder: "自己改不了的地方，例如：这个 case 其实是 Michelle 做的", style: "width:100%;min-height:90px;margin-top:6px", hidden: "" });
     box.appendChild(note);
     const msg = el("span", { class: "o-msg grow" }), btns = el("div", { class: "o-btns" });
     const send = async (ok) => {
       msg.textContent = "送出中…"; btns.querySelectorAll("button").forEach((b) => b.disabled = true);
-      try { await call("reportAck", { month: m, ok: ok, note: note.value.trim() }); close(); oToast(ok ? "已告诉 Jie Yi：没问题" : "已告诉 Jie Yi 要改的地方"); }
+      try { await call("reportAck", { month: m, ok: ok, note: note.value.trim() }); close(); oToast(ok ? "已告诉 Jie Yi：没问题" : "已告诉 Jie Yi"); }
       catch (e) { msg.textContent = errMsg(e); btns.querySelectorAll("button").forEach((b) => b.disabled = false); }
     };
     const paint = (fix) => {
       btns.textContent = ""; btns.appendChild(msg);
       const b = (t, cls, fn) => { const x = el("button", { type: "button", class: cls || "" }, t); x.addEventListener("click", fn); btns.appendChild(x); };
-      if (fix) { note.hidden = false; note.focus(); b("送出", "main", () => { if (!note.value.trim()) { msg.textContent = "写一下哪里要改"; return; } send(false); }); b("其实没问题", "ok", () => send(true)); }
-      else { note.hidden = true; b("有地方要改", "", () => paint(true)); b("没问题", "ok", () => send(true)); }
+      if (fix) { note.hidden = false; note.focus(); b("送出给 Jie Yi", "main", () => { if (!note.value.trim()) { msg.textContent = "写一下哪里要帮忙"; return; } send(false); }); b("返回", "", () => paint(false)); }
+      else {
+        note.hidden = true;
+        b("要 Jie Yi 帮忙", "", () => paint(true));
+        b("我自己去改", "main", () => { close(); state.ackMonth = m; state.mineWho = state.me; state.mtab = "cases"; state.editing = ""; if (state.month !== m) { state.month = m; ensureMonths(); renderMonth(); } setView("mine"); renderMine(); });
+        b("没问题", "ok", () => send(true));
+      }
       b("关闭", "", close);
     };
     box.appendChild(btns); bg.appendChild(box); document.body.appendChild(bg);
     bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
-    paint(!mm[2]);
+    paint(false);
     call("reportAck", { month: m, peek: true }).then((a) => { if (a) sub.textContent = "你 " + new Date(a.at).toLocaleString() + " 回复过：" + (a.ok ? "没问题" : "要改（" + (a.note || "") + "）") + "。可以再回复一次。"; }).catch(() => {});
   }
   let started = false;
