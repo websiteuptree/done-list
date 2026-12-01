@@ -207,7 +207,14 @@ body:has(#modal .modal) .bottom { display: none; }
 .scene textarea { min-height: 48px; }
 .lines { display: grid; gap: 8px; }
 .ln { display: grid; grid-template-columns: 140px 118px 1fr 28px; gap: 8px; align-items: start; }
-.ln select { padding: 9px 8px; }
+.ln select, .ln input.who { padding: 9px 8px; }
+.aibar { background: var(--hl-soft); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 14px; line-height: 1.6; }
+.aibar.warn { background: #FFF1E6; }
+.aibar .linkbtn { margin-left: 8px; }
+.aitag { font-size: 11.5px; background: var(--hl-soft); color: var(--upt-text); border-radius: 999px; padding: 2px 8px; }
+.portrait.need { border-color: var(--ink); color: var(--ink); }
+.spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--upt-text); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 8px; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .seg { display: inline-flex; background: var(--field); border-radius: 12px; padding: 3px; }
 .seg button { border: none; background: none; padding: 6px 10px; border-radius: 9px; cursor: pointer; font-size: 13.5px; color: var(--muted); }
 .seg button.on { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
@@ -300,7 +307,7 @@ const LIMITS = {
 };
 const LANG = { zh: '华语', ms: '马来文', en: '英文' };
 const UNIT = { zh: '字', ms: 'patah', en: 'words' };
-const STEPS = ['基本资料', '角色', '分镜', '确认'];
+const STEPS = ['基本资料', '分镜', '角色', '确认'];
 const STATUSES = ['待审', '退回', '可以做'];
 
 /* ---------- 人像库（数字人库，之后会有 200 个） ---------- */
@@ -347,6 +354,7 @@ const mockApi = {
     else { rec.token = uid(); rec.created = now; rec.id = ''; list.unshift(rec); }
     delete rec.draftToken; DB.save(list); return rec.token;
   },
+  async extractChars() { await new Promise(r => setTimeout(r, 500)); return []; }, // 预览版没有 AI：只按台词「谁讲」列人物
   async setGen(token, i, url) { const list = DB.all(), b = list.find(x => x.token === token); b.chars[i].gen = { url, status: '待确认', note: '', at: new Date().toISOString() }; DB.save(list); },
   async checkChar(token, i, status, note) { const list = DB.all(), b = list.find(x => x.token === token); Object.assign(b.chars[i].gen, { status, note, checkedAt: new Date().toISOString() }); DB.save(list); },
   async dropDraft(token) { DB.save(DB.all().filter(x => !(x.token === token && x.status === '草稿'))); },
@@ -376,6 +384,7 @@ const liveApi = {
   get: t => S.view === 'admin' ? call('adminGet', { k: ADMIN_KEY, t }) : call('get', { t }),
   findByEmail: email => call('find', { email }),
   checkChar: (t, i, status, note) => call('checkChar', { t, i, status, note }),
+  extractChars: p => call('extractChars', p),
   list: () => call('adminList', { k: ADMIN_KEY }),
   setStatus: (t, status, note) => call('adminStatus', { k: ADMIN_KEY, t, status, note }),
   setGen: (t, i, url) => call('adminGen', { k: ADMIN_KEY, t, i, url }),
@@ -387,12 +396,12 @@ function blank() {
   return {
     email: '', name: '', credits: 0, lang: '', client: '', type: '', typeOther: '', size: '', voice: '',
     social: [''], samples: [''],
-    chars: [newChar('A')],
+    chars: [],
     assets: { logo: [''], product: [''], broll: [''], ref: [''] },
     scenes: [newScene()],
   };
 }
-function newChar(code) { return { code, role: '', face: '', outfitText: '', desc: '', gen: null }; }
+function newChar(code) { return { code, name: '', role: '', face: '', outfitText: '', desc: '', sex: '', ai: false, gen: null }; }
 const ASSETS = [['logo', 'Logo'], ['product', '产品照'], ['broll', '客户自有 B-roll'], ['ref', '参考片']];
 /* 多个链接：一格一个，可以加、可以删 */
 function linkList(path, ph) {
@@ -404,20 +413,75 @@ function links(arr) { return (arr || []).filter(x => x && x.trim()); }
 function newScene() { return { name: '', sec: '', visual: '', lines: [], card: '', asset: '', ask: '' }; }
 let S = { view: 'start', step: 0, b: blank(), errors: {}, editing: null, adminSel: null, pickFor: null, faceSex: '' };
 
-/* 谁讲：角色用身份名字，加上品牌旁白 */
-function speakers(b) { return (b.noChars ? [] : b.chars).map(c => ({ v: c.code, t: c.role ? c.role : '角色 ' + c.code })).concat({ v: 'brand', t: '品牌旁白' }); }
-function whoName(b, v) { const s = speakers(b).find(x => x.v === v); return s ? s.t : v; }
-/* 新的一句台词：没有人物的片只能是品牌旁白 */
-function newLine(b) { return b.noChars || !b.chars.length ? { who: 'brand', mode: 'vo', text: '' } : { who: b.chars[0].code, mode: 'lip', text: '' }; }
+/* 谁讲：分镜里直接打名字（老板、女儿…），「品牌旁白」是画外音 */
+const BRAND = '品牌旁白';
+function whoName(b, v) {
+  if (v === 'brand') return BRAND;
+  const c = (b.chars || []).find(x => x.code === v && !x.name); // 旧资料：用角色代号
+  return c ? (c.role || '角色 ' + c.code) : v;
+}
+function speakerNames(b) {
+  const out = [];
+  b.scenes.forEach(s => s.lines.forEach(l => { const n = whoName(b, (l.who || '').trim()); if (n && n !== BRAND && !out.includes(n)) out.push(n); }));
+  return out;
+}
+function whoOptions(b) { const n = speakerNames(b); (b.chars || []).forEach(c => { const t = c.name || c.role; if (t && !n.includes(t)) n.push(t); }); return [BRAND].concat(n); }
+function newLine(b) { return b.noChars ? { who: 'brand', mode: 'vo', text: '' } : { who: '', mode: 'lip', text: '' }; }
+/* 打「谁讲」：只改资料和这一行的按钮，不整页重画（不然会抢走光标） */
+function setWho(i, j, el) {
+  const l = S.b.scenes[i].lines[j], v = el.value.trim();
+  if (v === BRAND) { l.who = 'brand'; l.mode = 'vo'; } else l.who = v;
+  const bs = el.closest('.ln').querySelectorAll('.seg button');
+  bs[0].disabled = l.who === 'brand'; bs[0].style.opacity = l.who === 'brand' ? '.35' : '';
+  bs.forEach((x, k) => x.classList.toggle('on', (k ? 'vo' : 'lip') === l.mode));
+  clr('sc' + i); live();
+}
 /* 有没有人物出镜：切成「没有」时，台词全部改成品牌旁白（字留着） */
 function setNoChars(v) {
   const b = S.b; b.noChars = v;
   if (v) b.scenes.forEach(s => s.lines.forEach(l => { l.who = 'brand'; l.mode = 'vo'; }));
-  else if (!b.chars.length) b.chars.push(newChar('A'));
   Object.keys(S.errors).filter(k => k.startsWith('char')).forEach(k => delete S.errors[k]);
+  if (!v && !b.chars.length) { detectChars(); return; }
   render();
 }
-function charTitle(c) { return c.role.trim() || ''; }
+function charTitle(c) { return (c.name || c.role || '').trim(); }
+function charLabel(c) { return c.name && c.role && c.name !== c.role ? c.name + '（' + c.role + '）' : charTitle(c); }
+
+/* ---------- AI 读分镜找人物 ---------- */
+let detectSeq = 0;
+function sceneSig(b) { return JSON.stringify(b.scenes.map(s => [s.visual, s.lines.map(l => [l.who, l.text])])); }
+function maybeDetect() { const b = S.b; if (b.noChars) return; if (b._aiSig !== sceneSig(b) || !b.chars.length) detectChars(); }
+async function detectChars() {
+  const b = S.b, my = ++detectSeq;
+  S.ai = { loading: true }; if (S.view === 'form' && S.step === 2) render();
+  let found = [], error = '';
+  try {
+    found = await api.extractChars({
+      client: b.client, type: b.type === '其他' ? b.typeOther : b.type, lang: LANG[b.lang] || '',
+      scenes: b.scenes.map(s => ({ name: s.name, visual: s.visual, lines: s.lines.filter(l => l.text.trim()).map(l => ({ who: whoName(b, l.who), mode: l.mode === 'vo' ? '旁白' : '对嘴', text: l.text })) })),
+    }) || [];
+  } catch (e) { error = e.message || '连不上'; }
+  if (my !== detectSeq || S.b !== b) return;
+  mergeChars(b, found);
+  b._aiSig = sceneSig(b);
+  S.ai = error ? { error } : { done: true };
+  if (S.view === 'form' && S.step === 2) render();
+}
+/* 合并 AI 结果：已经有的人物不盖掉 marketer 改过的字，只补空的 */
+function mergeChars(b, found) {
+  found = found.filter(f => f && f.name).map(f => Object.assign({}, f));
+  speakerNames(b).forEach(n => { if (!found.some(f => f.name === n)) found.push({ name: n }); });
+  const names = found.map(f => f.name);
+  b.chars = b.chars.filter(c => !(c.ai && !c.face && c.name && !names.includes(c.name))); // 上次 AI 加的、分镜里已经没有、也还没选长相 → 拿掉
+  found.forEach(f => {
+    const c = b.chars.find(x => x.name && x.name === f.name);
+    const v = { role: f.role, outfitText: f.outfit, desc: f.desc, sex: f.sex === '男' || f.sex === '女' ? f.sex : '' };
+    if (c) { Object.keys(v).forEach(k => { if (!c[k] && v[k]) c[k] = v[k]; }); return; }
+    if (b.chars.length >= 6) return;
+    const used = b.chars.map(x => x.code), code = 'ABCDEF'.split('').find(x => !used.includes(x));
+    b.chars.push(Object.assign(newChar(code), { name: f.name, role: v.role || '', outfitText: v.outfitText || '', desc: v.desc || '', sex: v.sex, ai: !!f.role }));
+  });
+}
 
 /* ---------- 计数 ---------- */
 function countWords(text, lang) {
@@ -454,18 +518,23 @@ function validate(step) {
     else if (b.type === '其他' && !b.typeOther.trim()) e.type = '选了「其他」要写是什么类型';
     if (!b.size) e.size = '必填';
   }
-  if (step === 1 && !b.noChars) {
-    b.chars.forEach((c, i) => {
-      if (!c.face) e['char' + i] = '选一个长相';
-      else if (!c.role.trim()) e['char' + i] = '写这个角色是谁';
-      else if (!(c.outfitText || '').trim()) e['char' + i] = '写这个角色穿什么';
-    });
-  }
-  if (step === 2) {
+  if (step === 1) {
     const L = lim(b), T = totals(b);
     if (L && T.words > L.words) e.words = `台词 ${T.words} ${UNIT[b.lang]}，超过上限 ${L.words}`;
     if (L && T.sec > L.max) e.sec = `总秒数 ${T.sec}，超过上限 ${L.max} 秒`;
-    b.scenes.forEach((s, i) => { if (!s.visual.trim()) e['sc' + i] = '画面必填'; });
+    b.scenes.forEach((s, i) => {
+      if (!s.visual.trim()) e['sc' + i] = '画面必填';
+      else if (s.lines.some(l => l.text.trim() && !(l.who || '').trim())) e['sc' + i] = '每句台词都要写谁讲（画外音写「品牌旁白」）';
+    });
+  }
+  if (step === 2 && !b.noChars) {
+    if (S.ai && S.ai.loading) e.chars = 'AI 还在读分镜，等一两秒';
+    else if (!b.chars.length) e.chars = '至少要有一个人物；这支片没有人出镜的话，上面选「没有人物」';
+    b.chars.forEach((c, i) => {
+      if (!c.face) e['char' + i] = '选一个长相';
+      else if (!c.role.trim()) e['char' + i] = '写这个人物是谁';
+      else if (!(c.outfitText || '').trim()) e['char' + i] = '写这个人物穿什么';
+    });
   }
   S.errors = e; return Object.keys(e).length === 0;
 }
@@ -497,8 +566,8 @@ function vStart() {
     </div>
     <div class="flow">
       <div><i>1</i><b>基本资料</b>credits、语言、客户</div>
-      <div><i>2</i><b>角色</b>从人像库选人</div>
-      <div><i>3</i><b>分镜</b>一场一张卡</div>
+      <div><i>2</i><b>分镜</b>一场一张卡</div>
+      <div><i>3</i><b>角色</b>AI 找出人物，你选长相</div>
       <div><i>4</i><b>确认交稿</b>AI Video 组接手</div>
     </div>
     <div class="home-foot">
@@ -536,38 +605,44 @@ function vStep0() {
   </div></div>`;
 }
 
-/* ---------- 第 2 步：角色 ---------- */
+/* ---------- 第 3 步：角色（AI 读分镜找出人物，marketer 选长相） ---------- */
 function vStep1() {
-  const b = S.b;
+  const b = S.b, ai = S.ai || {};
+  const bar = ai.loading ? `<div class="aibar"><span class="spin"></span>AI 正在读你的分镜，找出有哪些人物…</div>`
+    : ai.error ? `<div class="aibar warn">AI 这次没读到（${esc(ai.error)}）。先按台词「谁讲」列出人物，身份和穿着请自己写。<button class="linkbtn" onclick="detectChars()">再试一次</button></div>`
+    : ai.done && b.chars.length && !b.chars.some(c => c.ai) ? `<div class="aibar">按台词「谁讲」列出 <b>${b.chars.length}</b> 个人物，请写一下身份和穿着，再帮每个人选长相。<button class="linkbtn" onclick="detectChars()">↻ 重新读一次</button></div>`
+    : ai.done ? (b.chars.length ? `<div class="aibar">✦ AI 读了分镜，找到 <b>${b.chars.length}</b> 个人物，身份和穿着先帮你填好了，不对就直接改。<b>你只要帮每个人选长相。</b><button class="linkbtn" onclick="detectChars()">↻ 分镜改过了？重新读一次</button></div>`
+      : `<div class="aibar warn">分镜里没找到人物。没有人出镜就选上面「没有人物」；有的话按下面「＋ 加一个人物」。</div>`) : '';
   return `<div class="card"><h2>角色</h2>
     <div class="chips" style="margin-bottom:14px"><button type="button" class="chip${b.noChars ? '' : ' on'}" onclick="setNoChars(false)">有人物出镜</button><button type="button" class="chip${b.noChars ? ' on' : ''}" onclick="setNoChars(true)">没有人物（只有产品、画面＋旁白）</button></div>
-    ${b.noChars ? `<p class="sub" style="margin:0">这支片没有人出镜，台词都算「品牌旁白」。产品照、B-roll 放在下面的素材里。</p>` : `<p class="sub">每个角色选一个长相，写清楚身份和穿着。我们会照这个生成角色图，生成好会放在「找回我的稿」请你确认。</p>
-    ${b.chars.map((c, i) => {
+    ${b.noChars ? `<p class="sub" style="margin:0">这支片没有人出镜，台词都算「品牌旁白」。产品照、B-roll 放在下面的素材里。</p>` : `${bar}
+    ${ai.loading ? '' : b.chars.map((c, i) => {
       const f = faceOf(c.face);
-      return `<div class="charcard"><div class="top"><div class="code">${c.code}</div><b id="ct${i}" class="${c.role ? '' : 'ph'}">${esc(charTitle(c) || '写下这个角色是谁')}</b>${b.chars.length > 1 ? `<button class="x" onclick="delChar(${i})">删除</button>` : ''}</div>
+      return `<div class="charcard"><div class="top"><div class="code">${c.code}</div><b id="ct${i}" class="${charTitle(c) ? '' : 'ph'}">${esc(charTitle(c) || '写下这个人物是谁')}</b>${c.ai ? '<span class="aitag">AI 填的</span>' : ''}<button class="x" onclick="delChar(${i})">删除</button></div>
         <div class="charbody">
-          <button class="portrait${f ? ' has' : ''}" onclick="openPicker(${i})" style="${f ? `background-image:url('${f.img}')` : ''}">${f ? `<span>换一个</span>` : `<i>＋</i>选长相`}</button>
+          <button class="portrait${f ? ' has' : ' need'}" onclick="openPicker(${i})" style="${f ? `background-image:url('${f.img}')` : ''}">${f ? `<span>换一个</span>` : `<i>＋</i>选长相`}</button>
           <div class="grid">
             <label class="req">身份</label><div><input type="text" value="${esc(c.role)}" placeholder="例：店主，50 岁华人男性" oninput="S.b.chars[${i}].role=this.value; clr('char${i}'); roleTyped(${i}); live()"></div>
             <label class="req">穿着</label><div><input type="text" value="${esc(c.outfitText)}" placeholder="例：深蓝色 Polo 衫、黑色长裤，衣服上没有字" oninput="S.b.chars[${i}].outfitText=this.value; clr('char${i}'); live()"></div>
             <label>其他描述<small>选填</small></label><div><input type="text" value="${esc(c.desc)}" placeholder="例：头发梳顺、戴手表、看起来有底气" oninput="S.b.chars[${i}].desc=this.value; live()"></div>
           </div>
-        </div>${err('char' + i)}</div>`;
+        </div>${c.name ? `<div class="hint" style="margin-top:8px">分镜台词里叫「${esc(c.name)}」</div>` : ''}${err('char' + i)}</div>`;
     }).join('')}
-    ${b.chars.length < 6 ? `<button class="add" onclick="addChar()">＋ 加一个角色</button>` : ''}`}
+    ${err('chars')}
+    ${!ai.loading && b.chars.length < 6 ? `<button class="add" onclick="addChar()">＋ 加一个人物（没讲话、只在画面出现的人）</button>` : ''}`}
   </div>
   <div class="card"><h2>其他素材（Drive 链接）</h2><div class="grid">
     ${ASSETS.map(([k, t]) => `<label>${t}</label><div>${linkList('assets.' + k, 'Drive 链接')}</div>`).join('')}
   </div></div>`;
 }
-function roleTyped(i) { const c = S.b.chars[i], t = $('#ct' + i); if (t) { t.textContent = charTitle(c) || '写下这个角色是谁'; t.className = c.role ? '' : 'ph'; } }
-function openPicker(i) { S.pickFor = i; renderModal(); }
+function roleTyped(i) { const c = S.b.chars[i], t = $('#ct' + i); if (t) { t.textContent = charTitle(c) || '写下这个人物是谁'; t.className = charTitle(c) ? '' : 'ph'; } }
+function openPicker(i) { S.pickFor = i; S.faceSex = S.b.chars[i].sex || ''; renderModal(); }
 function renderModal() {
   if (S.pickFor == null) { $('#modal').innerHTML = ''; return; }
   const cur = S.b.chars[S.pickFor].face, list = FACES.filter(f => !S.faceSex || f.sex === S.faceSex);
   $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this){S.pickFor=null; renderModal()}"><div class="box">
     <div class="head"><h2 style="margin:0">选长相 · 给「${esc(charTitle(S.b.chars[S.pickFor]) || '角色 ' + S.b.chars[S.pickFor].code)}」</h2><button class="btn light" onclick="S.pickFor=null; renderModal()">关闭</button></div>
-    <div class="chips">${['', '男', '女'].map(s => `<button class="chip${S.faceSex === s ? ' on' : ''}" onclick="S.faceSex='${s}'; renderModal()">${s || '全部'}</button>`).join('')}<span class="hint">只看长相就好，穿着在外面写。人像库还在建。</span></div>
+    <div class="chips">${['', '男', '女'].map(s => `<button class="chip${S.faceSex === s ? ' on' : ''}" onclick="S.faceSex='${s}'; renderModal()">${s || '全部'}</button>`).join('')}<span class="hint">只看长相就好，穿着在外面写。已按 AI 判断的性别筛好，可以切「全部」。</span></div>
     <div class="faces">${list.map(f => `<button class="face${cur === f.code ? ' on' : ''}" onclick="chooseFace('${f.code}')"><img src="${f.img}" alt=""><div><b>${f.code}</b><br>${f.race}${f.sex} · ${f.age} 岁</div></button>`).join('')}</div>
   </div></div>`;
 }
@@ -583,9 +658,8 @@ function meter() {
   </div>${L.min && T.sec && T.sec <= L.min ? `<div class="warn">总长只有 ${T.sec} 秒，用 3 credits 就够了，确定要扣 ${b.credits} credits？</div>` : ''}</div>`;
 }
 function lineRow(i, j, l) {
-  const sp = speakers(S.b);
   return `<div class="ln">
-    <select onchange="S.b.scenes[${i}].lines[${j}].who=this.value; if(this.value==='brand'){S.b.scenes[${i}].lines[${j}].mode='vo'; render()}">${sp.map(s => `<option value="${s.v}"${l.who === s.v ? ' selected' : ''}>${esc(s.t)}</option>`).join('')}</select>
+    <input class="who" list="whoList" value="${esc(whoName(S.b, l.who))}" placeholder="谁讲？例：老板" oninput="setWho(${i}, ${j}, this)" onfocus="this.select()">
     <div class="seg">${[['lip', '对嘴'], ['vo', '旁白']].map(([m, t]) => `<button type="button" class="${l.mode === m ? 'on' : ''}" ${l.who === 'brand' && m === 'lip' ? 'disabled style="opacity:.35"' : ''} onclick="S.b.scenes[${i}].lines[${j}].mode='${m}'; render()">${t}</button>`).join('')}</div>
     <textarea placeholder="${l.mode === 'vo' ? '画外音，人不开口' : '镜头里的人开口讲'}" oninput="S.b.scenes[${i}].lines[${j}].text=this.value; live()">${esc(l.text)}</textarea>
     <button class="del" title="删掉这句" onclick="S.b.scenes[${i}].lines.splice(${j},1); render()">✕</button>
@@ -594,6 +668,8 @@ function lineRow(i, j, l) {
 function vStep2() {
   const b = S.b;
   return `${meter()}
+  <p class="hint" style="margin:-4px 0 14px">台词「谁讲」直接打名字（例：老板、女儿），画外音选「品牌旁白」。下一步 AI 会照分镜找出有哪些人物、先填好身份和穿着。</p>
+  <datalist id="whoList">${whoOptions(b).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
   ${b.scenes.map((s, i) => `<div class="scene"><div class="sh"><b>S${i + 1}</b>
       <input class="nm" value="${esc(s.name)}" placeholder="场景名" oninput="S.b.scenes[${i}].name=this.value">
       <input class="sec" type="number" min="0" value="${esc(s.sec)}" placeholder="秒" oninput="S.b.scenes[${i}].sec=this.value; live()">
@@ -632,7 +708,7 @@ function summary(b) {
       ${row('参考视频', links(b.samples).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join('<br>'))}
     </table></div>
     <div class="card"><h2>角色和素材</h2><table class="sumtable">
-      ${b.noChars ? row('人物', '没有人物出镜，台词都是品牌旁白') : ''}${(b.noChars ? [] : b.chars).map(c => { const f = faceOf(c.face); return row(c.code, `<div class="sumchar">${f ? `<img src="${f.img}" alt="">` : ''}<div><b>${esc(c.role)}</b>${f ? ` <span class="hint">长相 ${f.code}</span>` : ''}<br>穿着：${esc(c.outfitText)}${c.desc ? '<br>' + esc(c.desc) : ''}${c.gen && c.gen.url ? '<br>角色图 ' + genPill(c.gen) : ''}</div></div>`); }).join('')}
+      ${b.noChars ? row('人物', '没有人物出镜，台词都是品牌旁白') : ''}${(b.noChars ? [] : b.chars).map(c => { const f = faceOf(c.face); return row(c.code, `<div class="sumchar">${f ? `<img src="${f.img}" alt="">` : ''}<div><b>${esc(charLabel(c))}</b>${f ? ` <span class="hint">长相 ${f.code}</span>` : ''}<br>穿着：${esc(c.outfitText)}${c.desc ? '<br>' + esc(c.desc) : ''}${c.gen && c.gen.url ? '<br>角色图 ' + genPill(c.gen) : ''}</div></div>`); }).join('')}
       ${ASSETS.map(([k, t]) => row(t, links(b.assets[k]).map((u, j) => `<a href="${esc(u)}" target="_blank" rel="noopener">链接 ${j + 1} ↗</a>`).join('　'))).join('')}
     </table></div>
     <div class="card"><h2>分镜</h2>${b.scenes.map((s, i) => `<table class="sumtable" style="margin-bottom:10px">
@@ -697,7 +773,7 @@ function adminGenCard(b) {
   return `<div class="card"><h2>角色图</h2><p class="sub">照 marketer 选的长相和描述生成好，把图片链接贴进来，marketer 会在「找回我的稿」看到并确认。</p>
     ${b.chars.map((c, i) => { const f = faceOf(c.face), g = c.gen || {}; return `<div class="gencard">
       ${f ? `<img class="facethumb" src="${f.img}" alt="">` : ''}
-      <div class="genmain"><b>${esc(c.code)} · ${esc(c.role)}</b> ${genPill(c.gen)}<div class="hint">长相 ${f ? f.code : '—'} · 穿着：${esc(c.outfitText)}${c.desc ? ' · ' + esc(c.desc) : ''}</div>
+      <div class="genmain"><b>${esc(c.code)} · ${esc(charLabel(c))}</b> ${genPill(c.gen)}<div class="hint">长相 ${f ? f.code : '—'} · 穿着：${esc(c.outfitText)}${c.desc ? ' · ' + esc(c.desc) : ''}</div>
         ${g.status === '要改' && g.note ? `<div class="warn">marketer 要改：${esc(g.note)}</div>` : ''}
         <div class="linkrow" style="margin-top:8px"><input type="url" id="gen${i}" value="${esc(g.url || '')}" placeholder="生成好的角色图链接（Drive）"><button class="btn dark" onclick="doGen('${b.token}', ${i})">${g.url ? '换新图' : '放上去'}</button></div>
       </div></div>`; }).join('')}
@@ -713,7 +789,7 @@ async function vCheck() {
     <div class="card"><h1 style="margin-bottom:4px">确认角色图</h1><p class="sub">${esc(b.client)} · ${b.id}。看看角色是不是你要的样子：OK 就按「OK」；要改就写清楚改哪里。</p>
     ${b.chars.map((c, i) => { const f = faceOf(c.face), g = c.gen || {}; return `<div class="gencard check">
       <div class="genpics">${f ? `<figure><img class="facethumb" src="${f.img}" alt=""><figcaption>你选的长相</figcaption></figure>` : ''}${g.url ? `<figure>${genImg(g.url)}<figcaption>我们生成的</figcaption></figure>` : ''}</div>
-      <div class="genmain"><b>${esc(c.code)} · ${esc(c.role)}</b> ${genPill(c.gen)}<div class="hint">穿着：${esc(c.outfitText)}${c.desc ? ' · ' + esc(c.desc) : ''}</div>
+      <div class="genmain"><b>${esc(c.code)} · ${esc(charLabel(c))}</b> ${genPill(c.gen)}<div class="hint">穿着：${esc(c.outfitText)}${c.desc ? ' · ' + esc(c.desc) : ''}</div>
         ${g.url && g.status !== 'OK' ? `<textarea id="note${i}" placeholder="要改的话写这里，例：头发再短一点、衣服换浅蓝色">${esc(g.status === '要改' ? g.note || '' : '')}</textarea>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn yellow" onclick="doCheck(${i}, 'OK')">OK，就这样</button><button class="btn light" onclick="doCheck(${i}, '要改')">要改</button></div>` : ''}
         ${!g.url ? '<div class="hint">AI Video 组还在生成，好了会出现在这里。</div>' : ''}
@@ -729,7 +805,7 @@ async function doCheck(i, status) {
 async function render() {
   const app = $('#app'); let html = '';
   if (S.view === 'start') html = vStart();
-  else if (S.view === 'form') html = `<button class="back" onclick="go('${S.editing ? 'find' : 'start'}')">← ${S.editing ? '回我的稿件' : '回首页'}</button>${S.editing ? `<span class="hint" style="margin-left:10px">正在修改 <b>${esc(S.b.id || '')}</b>，改完在最后一步按「保存修改」</span>` : ''}` + stepper() + [vStep0, vStep1, vStep2, vStep3][S.step]();
+  else if (S.view === 'form') html = `<button class="back" onclick="go('${S.editing ? 'find' : 'start'}')">← ${S.editing ? '回我的稿件' : '回首页'}</button>${S.editing ? `<span class="hint" style="margin-left:10px">正在修改 <b>${esc(S.b.id || '')}</b>，改完在最后一步按「保存修改」</span>` : ''}` + stepper() + [vStep0, vStep2, vStep1, vStep3][S.step]();
   else if (S.view === 'done') html = vDone(S.doneB);
   else if (S.view === 'find') html = vFind();
   else {
@@ -810,19 +886,23 @@ function live(fromRender) {
   if (!fromRender) autosave();
   const b = S.b, L = lim(b);
   $('#sumLine').textContent = L ? `${b.credits} credits · ${LANG[b.lang]} · 上限 ${L.max} 秒 / ${L.words} ${UNIT[b.lang]}` : '';
-  if (!fromRender && S.step === 2) { const m = $('#meter'); if (m) m.outerHTML = meter(); }
+  if (!fromRender && S.step === 1) { const m = $('#meter'); if (m) m.outerHTML = meter(); }
 }
 
 /* ---------- 动作 ---------- */
 function go(v) { S.view = v; S.errors = {}; try { history.replaceState(null, '', location.pathname + (v === 'admin' ? (LIVE ? '?k=' + ADMIN_KEY : '?admin=1') : '')); } catch (e) {} render(); scrollTo(0, 0); }
 function startNew() { S.b = blank(); S.step = 0; S.editing = null; go('form'); }
-function jump(i) { if (i <= S.step || [...Array(i).keys()].every(k => validate(k))) { S.step = i; S.errors = {}; } render(); scrollTo(0, 0); }
+function jump(i) { if (i <= S.step || [...Array(i).keys()].every(k => validate(k))) { S.step = i; S.errors = {}; } enterStep(); render(); scrollTo(0, 0); }
+function enterStep() {
+  if (S.step === 1) S.b.scenes.forEach(s => { if (!s.lines.length) s.lines.push(newLine(S.b)); });
+  if (S.step === 2) setTimeout(maybeDetect, 0);
+}
 function prevStep() { if (S.step) { S.step--; S.errors = {}; render(); scrollTo(0, 0); } }
 async function nextStep() {
   if (!validate(S.step)) { render(); const e = document.querySelector('.err'); if (e) e.scrollIntoView({ block: 'center' }); return; }
   if (S.step < 3) {
     S.step++;
-    if (S.step === 2) S.b.scenes.forEach(s => { if (!s.lines.length) s.lines.push(newLine(S.b)); });
+    enterStep();
     render(); scrollTo(0, 0); return;
   }
   S.ack = { seen: false, rule: false }; renderConfirm();
@@ -865,7 +945,6 @@ async function doSubmit() {
 function addChar() { const used = S.b.chars.map(c => c.code); S.b.chars.push(newChar('ABCDEF'.split('').find(c => !used.includes(c)))); render(); }
 function delChar(i) {
   const code = S.b.chars[i].code; S.b.chars.splice(i, 1);
-  S.b.scenes.forEach(s => s.lines.forEach(l => { if (l.who === code) l.who = S.b.chars[0].code; }));
   render();
 }
 function addScene() { const s = newScene(); s.lines.push(newLine(S.b)); S.b.scenes.push(s); render(); }
