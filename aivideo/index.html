@@ -196,12 +196,17 @@ body:has(#modal .modal) .bottom { display: none; }
 .over .bar i { background: var(--bad); }
 .over .t b { color: var(--bad); }
 .scene { border: 1px solid var(--line); background: #fff; border-radius: 20px; margin-bottom: 12px; overflow: hidden; }
-.scene .sh { background: var(--hl); padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
-.scene .sh b { font-size: 15px; }
-.scene .sh input { background: rgba(255,255,255,.7); border-radius: 10px; padding: 6px 10px; }
-.scene .sh .nm { flex: 1; }
-.scene .sh .sec { width: 84px; }
-.scene .sh button { border: none; background: rgba(255,255,255,.6); border-radius: 8px; padding: 5px 8px; cursor: pointer; font-size: 12.5px; }
+.scene .sh { background: #fff; padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+.scene .sh b { background: var(--ink); color: #fff; border-radius: 10px; min-width: 36px; height: 34px; padding: 0 8px; display: grid; place-items: center; font-size: 14px; flex: none; }
+.scene .sh .nm { flex: 1; background: transparent; font-size: 16px; font-weight: 700; padding: 6px 10px; }
+.scene .sh .nm:hover, .scene .sh .nm:focus { background: var(--field); }
+.scene .sh .nm::placeholder { font-weight: 500; }
+.secbox { display: flex; align-items: center; background: var(--field); border-radius: 10px; padding-right: 10px; flex: none; }
+.secbox input.sec { width: 54px; background: transparent; text-align: right; padding: 6px 4px 6px 8px; -moz-appearance: textfield; }
+.secbox input.sec::-webkit-outer-spin-button, .secbox input.sec::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.secbox span { color: var(--muted); font-size: 13px; }
+.scene .sh button { border: none; background: var(--field); color: var(--muted); border-radius: 8px; padding: 6px 9px; cursor: pointer; font-size: 12.5px; }
+.scene .sh button:hover { color: var(--ink); background: var(--line); }
 .scene .sb { padding: 14px; display: grid; grid-template-columns: 90px 1fr; gap: 10px 14px; }
 .scene .sb > label { font-weight: 700; font-size: 14px; padding-top: 8px; }
 .scene textarea { min-height: 48px; }
@@ -661,7 +666,7 @@ function meter() {
 }
 function lineRow(i, j, l) {
   return `<div class="ln">
-    <input class="who" list="whoList" value="${esc(whoName(S.b, l.who))}" placeholder="谁讲？例：老板" oninput="setWho(${i}, ${j}, this)" onfocus="this.select()">
+    <input class="who" type="text" list="whoList" value="${esc(whoName(S.b, l.who))}" placeholder="谁讲？例：老板" oninput="setWho(${i}, ${j}, this)" onfocus="this.select()">
     <div class="seg">${[['lip', '对嘴'], ['vo', '旁白']].map(([m, t]) => `<button type="button" class="${l.mode === m ? 'on' : ''}" ${l.who === 'brand' && m === 'lip' ? 'disabled style="opacity:.35"' : ''} onclick="S.b.scenes[${i}].lines[${j}].mode='${m}'; render()">${t}</button>`).join('')}</div>
     <textarea placeholder="${l.mode === 'vo' ? '画外音，人不开口' : '镜头里的人开口讲'}" oninput="S.b.scenes[${i}].lines[${j}].text=this.value; live()">${esc(l.text)}</textarea>
     <button class="del" title="删掉这句" onclick="S.b.scenes[${i}].lines.splice(${j},1); render()">✕</button>
@@ -673,8 +678,8 @@ function vStep2() {
   <p class="hint" style="margin:-4px 0 14px">台词「谁讲」直接打名字（例：老板、女儿），画外音选「品牌旁白」。下一步 AI 会照分镜找出有哪些人物、先填好身份和穿着。</p>
   <datalist id="whoList">${whoOptions(b).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
   ${b.scenes.map((s, i) => `<div class="scene"><div class="sh"><b>S${i + 1}</b>
-      <input class="nm" value="${esc(s.name)}" placeholder="场景名" oninput="S.b.scenes[${i}].name=this.value">
-      <input class="sec" type="number" min="0" value="${esc(s.sec)}" placeholder="秒" oninput="S.b.scenes[${i}].sec=this.value; live()">
+      <input class="nm" type="text" value="${esc(s.name)}" placeholder="写场景名，例：店里没客人" oninput="S.b.scenes[${i}].name=this.value">
+      <label class="secbox" title="这一场几秒"><input class="sec" type="number" min="0" value="${esc(s.sec)}" placeholder="0" oninput="S.b.scenes[${i}].sec=this.value; live()"><span>秒</span></label>
       ${i > 0 ? `<button onclick="moveScene(${i},-1)">↑</button>` : ''}${i < b.scenes.length - 1 ? `<button onclick="moveScene(${i},1)">↓</button>` : ''}
       ${b.scenes.length > 1 ? `<button onclick="delScene(${i})">删除</button>` : ''}</div>
     <div class="sb">
