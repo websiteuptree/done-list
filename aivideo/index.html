@@ -196,17 +196,17 @@ body:has(#modal .modal) .bottom { display: none; }
 .over .bar i { background: var(--bad); }
 .over .t b { color: var(--bad); }
 .scene { border: 1px solid var(--line); background: #fff; border-radius: 20px; margin-bottom: 12px; overflow: hidden; }
-.scene .sh { background: #fff; padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
-.scene .sh b { background: var(--ink); color: #fff; border-radius: 10px; min-width: 36px; height: 34px; padding: 0 8px; display: grid; place-items: center; font-size: 14px; flex: none; }
-.scene .sh .nm { flex: 1; background: transparent; font-size: 16px; font-weight: 700; padding: 6px 10px; }
-.scene .sh .nm:hover, .scene .sh .nm:focus { background: var(--field); }
-.scene .sh .nm::placeholder { font-weight: 500; }
-.secbox { display: flex; align-items: center; background: var(--field); border-radius: 10px; padding-right: 10px; flex: none; }
-.secbox input.sec { width: 54px; background: transparent; text-align: right; padding: 6px 4px 6px 8px; -moz-appearance: textfield; }
+.scene .sh { background: var(--hl); padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
+.scene .sh b { font-size: 15px; }
+.scene .sh .nm { flex: 1; background: rgba(255,255,255,.7); border: none; border-radius: 10px; padding: 7px 12px; }
+.scene .sh .nm:focus { background: #fff; border: none; box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+.secbox { display: flex; align-items: center; background: rgba(255,255,255,.7); border-radius: 10px; padding-right: 10px; flex: none; }
+.secbox:focus-within { background: #fff; }
+.secbox input.sec { width: 54px; background: transparent; border: none; text-align: right; padding: 7px 4px 7px 8px; -moz-appearance: textfield; }
+.secbox input.sec:focus { background: transparent; border: none; }
 .secbox input.sec::-webkit-outer-spin-button, .secbox input.sec::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.secbox span { color: var(--muted); font-size: 13px; }
-.scene .sh button { border: none; background: var(--field); color: var(--muted); border-radius: 8px; padding: 6px 9px; cursor: pointer; font-size: 12.5px; }
-.scene .sh button:hover { color: var(--ink); background: var(--line); }
+.secbox span { color: var(--upt-text); font-size: 13px; }
+.scene .sh button { border: none; background: rgba(255,255,255,.6); border-radius: 8px; padding: 5px 8px; cursor: pointer; font-size: 12.5px; }
 .scene .sb { padding: 14px; display: grid; grid-template-columns: 90px 1fr; gap: 10px 14px; }
 .scene .sb > label { font-weight: 700; font-size: 14px; padding-top: 8px; }
 .scene textarea { min-height: 48px; }
