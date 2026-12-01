@@ -1061,7 +1061,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         <div class="step" id="mkStep">
           <label class="lbl" for="fMarketer">Marketer</label>
           <div class="ctl">
-            <input type="text" id="fMarketer" maxlength="40" autocomplete="off" placeholder="例如：Hew Tung">
+            <input type="text" id="fMarketer" maxlength="40" autocomplete="off" placeholder="例如：Hew Tung" list="fMkList"><datalist id="fMkList"></datalist>
           </div>
         </div>
         <div class="step" id="contentStep">
@@ -1415,6 +1415,21 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   const qtyOf = (c) => { const q = Number(c.qty); return Number.isFinite(q) && q > 0 ? q : 1; };
   const norm = (s) => (s || "").replace(/[\s'’`.\-_]+/g, "").toLowerCase();
   // Snap what was typed to the team's spelling: "amlife" → "AmLife", "Bryan" → "Bryan Wong" (aliases come from config/team).
+  // Marketer names: pick from the list (case / spaces / dots ignored). Only a brand-new name may be written, after a yes.
+  function mkPick(v) {
+    const raw = String(v || "").trim(); if (!raw) return raw;
+    const list = state.marketers || [];
+    const c = canon(raw, list, state.aliases || {});
+    if (list.some((x) => norm(x) === norm(c)) || !/[A-Za-z0-9\u4e00-\u9fff]/.test(c)) return c;
+    const near = list.filter((x) => { const a = norm(x), b = norm(c); return a && b && (a.startsWith(b.slice(0, 3)) || b.startsWith(a.slice(0, 3))); }).slice(0, 4);
+    const ok = confirm("「" + c + "」不在 Marketer 名单里。" + (near.length ? "\n\n是不是这几位？" + near.join("、") : "") + "\n\n确定是新的 Marketer，按「确定」；打错了按「取消」回去从名单选。");
+    if (!ok) return null;
+    list.push(c); fillMkLists();
+    return c;
+  }
+  function fillMkLists() {
+    ["fMkList", "oMkList", "vdMkList"].forEach((id) => { const dl = $(id); if (!dl) return; dl.textContent = ""; [...new Set(state.marketers || [])].sort((a, b) => a.localeCompare(b)).forEach((x) => dl.appendChild(el("option", { value: x }))); });
+  }
   function canon(v, list, aliases) {
     const k = norm(v); if (!k) return v;
     const hit = list.find((x) => norm(x) === k);
@@ -1630,7 +1645,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   }
 
   /* ---------- marketer chips ---------- */
-  function renderMarketers() {}
+  function renderMarketers() { fillMkLists(); }
 
 
   /* ---------- duplicate hint: same designer + same case name already logged ---------- */
@@ -1688,8 +1703,10 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const usedClients = allCases().concat(allRevs()).map((c) => c.client).filter(Boolean);
     const name = picked ? state.revCase.client : canon($("fCase").value.trim(), state.clients.concat(usedClients), state.aliases);
     if (!name) { setStatus("请填 Case Name。", "bad"); $("fCase").focus(); return; }
-    const marketer = picked ? state.revCase.marketer : canon($("fMarketer").value.trim(), state.marketers, state.aliases);
+    const marketer = picked ? state.revCase.marketer : mkPick($("fMarketer").value);
+    if (marketer === null) { setStatus("请从名单选 Marketer。", "bad"); $("fMarketer").focus(); return; }
     if (!marketer && !picked) { setStatus("请填 Marketer。", "bad"); $("fMarketer").focus(); return; }
+    if (!picked) $("fMarketer").value = marketer;
     const link = $("fLink").value.trim();
     if (link && !safeUrl(link)) { setStatus("链接要用 https:// 开头，整段贴进来。", "bad"); $("fLink").focus(); return; }
     const base = { date: state.date, client: name.slice(0, 80), marketer: marketer.slice(0, 40) };
@@ -2018,7 +2035,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       const fields = {};
       Object.keys(inputs).forEach((k) => { fields[k] = inputs[k].value.trim(); });
       if (fields.client) fields.client = canon(fields.client, state.clients.concat(allCases().map((c) => c.client)), state.aliases);
-      if (fields.marketer) fields.marketer = canon(fields.marketer, state.marketers, state.aliases);
+      if (fields.marketer) { fields.marketer = mkPick(fields.marketer); if (fields.marketer === null) { st.textContent = "请从名单选 Marketer。"; st.className = "status bad"; inputs.marketer.focus(); return; } inputs.marketer.value = fields.marketer; }
       save.disabled = true; st.textContent = "保存中…"; st.className = "status";
       try {
         const r = await call("edit", { kind, id: x.id, fields });
@@ -2726,7 +2743,9 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   function oStatus(m, k) { $("oStatus").textContent = m; $("oStatus").className = "status" + (k ? " " + k : ""); }
   $("oSubmit").addEventListener("click", async () => {
     const date = $("oDate").value, designer = state.oOut, client = $("oCase").value.trim();
-    const marketer = canon($("oMarketer").value.trim(), state.marketers || [], state.aliases || {});
+    const marketer = mkPick($("oMarketer").value);
+    if (marketer === null) { oStatus("请从名单选你的名字。", "bad"); $("oMarketer").focus(); return; }
+    if (marketer) $("oMarketer").value = marketer;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { oStatus("请选日期。", "bad"); return; }
     if (!designer) { oStatus("请选外包给哪一位。", "bad"); return; }
     if (!marketer) { oStatus("请填你的名字。", "bad"); $("oMarketer").focus(); return; }
@@ -3188,7 +3207,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     i.addEventListener("change", () => {
       let val = i.value.trim();
       if (k === "client" && !val) { i.value = v[k]; return; }
-      if (k === "marketer") { val = canon(val, state.marketers || [], state.aliases || {}); i.value = val; }
+      if (k === "marketer") { val = mkPick(val); if (val === null) { i.value = v[k] || ""; return; } i.value = val; }
       if (val !== (v[k] || "")) vdSave(v, { [k]: val }, td);
     });
     return i;
@@ -3472,7 +3491,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       }
       const finishing = (fields.status === "done" && v.status !== "done") || (fields.link && fields.link !== (v.link || ""));
       if (finishing && (!fields.videoType || !fields.duration)) { st.textContent = "交成片要一起填 Video 类型和时长。"; st.className = "status bad"; inputs[fields.videoType ? "duration" : "videoType"].focus(); return; }
-      fields.marketer = canon(fields.marketer, state.marketers || [], state.aliases || {});
+      fields.marketer = mkPick(fields.marketer);
+      if (fields.marketer === null) { st.textContent = "请从名单选 Marketer。"; st.className = "status bad"; return; }
       fields.designer = picked; fields.kind = kind;
       save.disabled = true; st.textContent = "保存中…"; st.className = "status";
       try {
