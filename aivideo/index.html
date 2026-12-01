@@ -702,7 +702,7 @@ function summary(b) {
   const type = b.type === '其他' ? '其他：' + b.typeOther : b.type;
   return `<div class="card"><h2>基本资料</h2><table class="sumtable">
       ${row('交稿人', esc(b.name) + ' · ' + esc(b.email))}
-      ${b.confirm ? row('客户确认', `<span class="pill st-可以做">已确认</span> ${esc(b.confirm.by)} 在 ${new Date(b.confirm.at).toLocaleString()} 确认：客户已看过稿件，并知道出片后只能小改`) : ''}
+      ${b.confirm ? row('客户确认', `<span class="pill st-可以做">已确认</span> ${esc(b.confirm.by)} 在 ${new Date(b.confirm.at).toLocaleString()} 确认：客户已看过稿件，并知道出片后只能小改${b.confirm.ver && b.confirm.ver >= 'v2' ? '、最多 2 轮' : ''}（规则 ${esc(b.confirm.ver || '')}）`) : ''}
       ${row('Credits', `<b>${b.credits} credits</b> · ${LANG[b.lang]}${L ? `（上限 ${L.max} 秒 / ${L.words} ${UNIT[b.lang]}）` : ''}`)}
       ${row('分镜合计', `${T.sec} 秒 · 台词 ${T.words} ${UNIT[b.lang]}`)}
       ${row('客户 / 产品', esc(b.client))}${row('影片类型', esc(type))}${row('尺寸', esc(b.size))}${row('配音', esc(b.voice))}
@@ -911,19 +911,20 @@ async function nextStep() {
   S.ack = { seen: false, rule: false }; renderConfirm();
 }
 /* 交稿前确认：客户看过并确认 + 改稿规则 */
-const RULE_VER = 'v1-2026-12-01';
+const RULE_VER = 'v2-2026-12-01'; // 改了规则就换版本号，后台看得出每份稿同意的是哪一版
 function renderConfirm() {
   const a = S.ack, ok = a.seen && a.rule;
   $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this){S.ack=null; $('#modal').innerHTML=''}"><div class="box confirm">
     <h2>交稿前确认</h2>
     <p class="sub" style="margin-bottom:14px">AI 视频一开始生成就会花 credits。交给我们之前，请先确认客户已经看过、也同意这份稿。</p>
     <div class="rules">
-      <div class="rule-no"><b>✕ 出片后不接受大改</b><ul><li>换人物、换样貌或穿着</li><li>换场景、换地点</li><li>改剧情、改画面内容、加新的场次</li><li>改对嘴台词（嘴型要整段重新生成）</li></ul></div>
-      <div class="rule-ok"><b>✓ 只接受小改</b><ul><li>字卡、字幕的错字</li><li>Logo、电话、地址这类资料更正</li><li>背景音乐、音量</li><li>剪辑顺序、长短微调</li></ul></div>
+      <div class="rule-no"><b>✕ 出片后不接受大改</b><ul><li>换人物、换样貌或穿着</li><li>换场景、换地点</li><li>改剧情、改画面内容、加新的场次</li><li>改对嘴台词（嘴型要整段重新生成）</li><li>换配音的声音（男换女、换口音）</li><li>加长或缩短整支片的秒数</li></ul></div>
+      <div class="rule-ok"><b>✓ 只接受小改，最多 2 轮</b><ul><li>字卡、字幕的错字</li><li>Logo、电话、地址这类资料更正</li><li>背景音乐、音量</li><li>剪辑顺序、长短微调</li><li>改旁白内容（画外音，人不开口），限 1 次</li></ul>
+        <p class="hint" style="margin:8px 0 0">旁白念错、发音不对，或画面有 AI 瑕疵（手指变形、字乱码、穿帮），是我们负责修，不算在 2 轮里。</p></div>
     </div>
-    <p class="hint" style="margin:10px 0 16px">原因：AI 视频每改一次就要重新生成，会多花 credits 和费用，所以大改不能接。</p>
+    <p class="hint" style="margin:10px 0 16px">原因：AI 视频每改一次就要重新生成，会多花 credits 和费用，所以大改不能接，小改也最多 2 轮。</p>
     <label class="ack"><input type="checkbox" ${a.seen ? 'checked' : ''} onchange="S.ack.seen=this.checked; renderConfirm()"><span>客户已经看过这份稿（人物、场景、分镜、台词），也确认没问题</span></label>
-    <label class="ack"><input type="checkbox" ${a.rule ? 'checked' : ''} onchange="S.ack.rule=this.checked; renderConfirm()"><span>我已经跟客户讲清楚：出片后只能小改，不接受大改</span></label>
+    <label class="ack"><input type="checkbox" ${a.rule ? 'checked' : ''} onchange="S.ack.rule=this.checked; renderConfirm()"><span>我已经跟客户讲清楚：出片后只能小改、最多 2 轮，不接受大改</span></label>
     <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap">
       <button class="btn light" onclick="S.ack=null; $('#modal').innerHTML=''">再检查一下</button>
       <button class="btn dark" ${ok ? '' : 'disabled'} onclick="doSubmit()">${S.editing ? '确认，保存修改' : '确认，交稿'}</button>
