@@ -216,6 +216,13 @@ body:has(#modal .modal) .bottom { display: none; }
 .aibar { background: var(--hl-soft); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 14px; line-height: 1.6; }
 .aibar.warn { background: #FFF1E6; }
 .aibar .linkbtn { margin-left: 8px; }
+.paste { border: 2px solid var(--hl); }
+.paste-head { all: unset; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; }
+.paste-head b { font-size: 16px; }
+.paste-head span { color: var(--muted); font-size: 13px; }
+.ta-sm textarea { min-height: 42px; }
+label.asking { color: #B26A00; }
+.ta-sm.asking textarea { background: var(--hl-soft); }
 .aitag { font-size: 11.5px; background: var(--hl-soft); color: var(--upt-text); border-radius: 999px; padding: 2px 8px; }
 .portrait.need { border-color: var(--ink); color: var(--ink); }
 .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--upt-text); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 8px; }
@@ -360,6 +367,7 @@ const mockApi = {
     delete rec.draftToken; DB.save(list); return rec.token;
   },
   async extractChars() { await new Promise(r => setTimeout(r, 500)); return []; }, // 预览版没有 AI：只按台词「谁讲」列人物
+  async parseScript() { await new Promise(r => setTimeout(r, 400)); throw new Error('预览版没有 AI，正式网站 aivideo.uptmarketing.com 才能整理脚本'); },
   async delBrief(token) { DB.save(DB.all().filter(x => x.token !== token)); },
   async setGen(token, i, url) { const list = DB.all(), b = list.find(x => x.token === token); b.chars[i].gen = { url, status: '待确认', note: '', at: new Date().toISOString() }; DB.save(list); },
   async checkChar(token, i, status, note) { const list = DB.all(), b = list.find(x => x.token === token); Object.assign(b.chars[i].gen, { status, note, checkedAt: new Date().toISOString() }); DB.save(list); },
@@ -391,6 +399,7 @@ const liveApi = {
   findByEmail: email => call('find', { email }),
   checkChar: (t, i, status, note) => call('checkChar', { t, i, status, note }),
   extractChars: p => call('extractChars', p),
+  parseScript: p => call('parseScript', p),
   list: () => call('adminList', { k: ADMIN_KEY }),
   setStatus: (t, status, note) => call('adminStatus', { k: ADMIN_KEY, t, status, note }),
   setGen: (t, i, url) => call('adminGen', { k: ADMIN_KEY, t, i, url }),
@@ -676,7 +685,7 @@ function lineRow(i, j, l) {
 }
 function vStep2() {
   const b = S.b;
-  return `${meter()}
+  return `${pasteCard()}${meter()}
   <p class="hint" style="margin:-4px 0 14px">台词「谁讲」直接打名字（例：老板、女儿），画外音选「品牌旁白」。下一步 AI 会照分镜找出有哪些人物、先填好身份和穿着。</p>
   <datalist id="whoList">${whoOptions(b).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
   ${b.scenes.map((s, i) => `<div class="scene"><div class="sh"><b>S${i + 1}</b>
@@ -688,11 +697,43 @@ function vStep2() {
       <label class="req">画面</label><div>${ta('scenes.' + i + '.visual', '写动作，一个动作一行。例：店主双手抱头盯着账单', 'sc' + i)}${err('sc' + i)}</div>
       <label>台词</label><div class="lines">${s.lines.map((l, j) => lineRow(i, j, l)).join('')}
         <button class="addln" onclick="addLine(${i})">＋ 加一句台词</button></div>
-      <label>字卡</label><div>${inp('scenes.' + i + '.card', '画面上要出现的字、数字、招牌')}</div>
+      <label>字卡</label><div class="ta-sm">${ta('scenes.' + i + '.card', '画面上要出现的字、数字、招牌')}</div>
       <label>素材</label><div>${inp('scenes.' + i + '.asset', '要用哪支片 / 哪张图')}</div>
-      <label>❓ 待确认</label><div>${inp('scenes.' + i + '.ask', '不确定的地方写这里')}</div>
+      <label class="${s.ask ? 'asking' : ''}">❓ 待确认</label><div class="ta-sm${s.ask ? ' asking' : ''}">${ta('scenes.' + i + '.ask', '不确定的地方写这里')}</div>
     </div></div>`).join('')}
   <button class="add" onclick="addScene()">＋ 加一场</button>${err('words')}${err('sec')}`;
+}
+/* ---------- 贴脚本：marketer 用自己的写法写好，AI 照公司标准整理成分镜 + 人物 ---------- */
+function hasScenes(b) { return b.scenes.some(s => s.visual.trim() || s.lines.some(l => l.text.trim())); }
+function pasteCard() {
+  const open = S.pasteOpen != null ? S.pasteOpen : !hasScenes(S.b);
+  return `<div class="card paste">
+    <button class="paste-head" onclick="S.pasteOpen=${!open}; render()"><b>✦ 已经写好脚本？贴进来，AI 帮你整理成分镜</b><span>${open ? '收起' : '展开'}</span></button>
+    ${open ? `<p class="sub" style="margin:10px 0">用你自己的写法就好，台词、画面、旁白混在一起也可以。AI 会照公司的标准分好场次、谁讲、对嘴还是旁白、字卡和秒数，也会找出人物；原稿的台词不会被改写，看不懂的地方写进「❓ 待确认」。整理完你再检查一下，下一步只要帮人物选长相。</p>
+      <textarea id="pasteIn" style="min-height:200px" placeholder="例：&#10;开头：老板娘在柜台切烧肉，看着镜头说「我们家的烧肉每天五点就开始烤！」&#10;然后客人排队，一个安娣说：好吃到我每个礼拜都来&#10;旁白：陈记烧腊，开业三十年……" oninput="S.pasteText=this.value">${esc(S.pasteText || '')}</textarea>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn dark" ${S.parsing ? 'disabled' : ''} onclick="doParse()">${S.parsing ? '<span class="spin"></span>AI 整理中，大约 5–15 秒…' : 'AI 帮我整理 →'}</button>
+      ${hasScenes(S.b) ? '<span class="hint">整理好的分镜会取代下面现在写的</span>' : ''}</div>` : ''}
+    ${S.parseNote ? `<div class="aibar" style="margin:12px 0 0">${esc(S.parseNote)}</div>` : ''}
+  </div>`;
+}
+async function doParse() {
+  const text = (S.pasteText || '').trim();
+  if (text.length < 10) { toast('先把脚本贴进来'); return; }
+  if (hasScenes(S.b) && !confirm('AI 整理好的分镜会取代现在下面写的，确定吗？')) return;
+  const b = S.b; S.parsing = true; S.parseNote = ''; render();
+  try {
+    const r = await api.parseScript({ text, lang: LANG[b.lang] || '', client: b.client, type: b.type === '其他' ? b.typeOther : b.type, maxSec: (lim(b) || {}).max || 0 });
+    if (S.b !== b) return;
+    b.scenes = r.scenes.map(x => Object.assign(newScene(), x, { lines: (x.lines || []).map(l => ({ who: l.who, mode: l.mode, text: l.text })) }));
+    if (!b.scenes.length) b.scenes = [newScene()];
+    b.noChars = !(r.chars || []).length && !speakerNames(b).length;
+    mergeChars(b, r.chars || []);
+    b._aiSig = sceneSig(b); S.ai = { done: true };     // 人物已经一起找好，下一步不用再读一次
+    const asks = b.scenes.filter(x => x.ask).length;
+    S.parseNote = `✦ ${r.summary || '整理好了'}　共 ${b.scenes.length} 场${asks ? `，其中 ${asks} 场有「❓ 待确认」（黄色那格），请看一下` : ''}。原稿还留在上面，要重新整理可以展开再按一次。`;
+    S.pasteOpen = false; S.errors = {};
+  } catch (e) { toast(e.message || 'AI 这次没整理好，请再按一次', 5000); }
+  finally { S.parsing = false; render(); live(); }
 }
 function addLine(i) {
   const ls = S.b.scenes[i].lines, last = ls[ls.length - 1];
