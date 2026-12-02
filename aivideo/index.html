@@ -219,6 +219,14 @@ body:has(#modal .modal) .bottom { display: none; }
 .paste { border: 2px solid var(--hl); }
 .paste-head { all: unset; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; }
 .paste-head b { font-size: 16px; }
+.drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 140px; border: 2px dashed #CFCBBE; border-radius: 16px; background: var(--field); cursor: pointer; text-align: center; padding: 18px; }
+.drop b { font-size: 16px; }
+.drop span { color: var(--muted); font-size: 13px; }
+.drop:hover, .drop.over { border-color: var(--ink); background: #fff; }
+.drop.busy { cursor: default; flex-direction: row; }
+.pastebox { margin-top: 10px; }
+.pastebox summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.pastebox textarea { margin-top: 8px; }
 .paste-head span { color: var(--muted); font-size: 13px; }
 .ta-sm textarea { min-height: 42px; }
 label.asking { color: #B26A00; }
@@ -367,6 +375,7 @@ const mockApi = {
     delete rec.draftToken; DB.save(list); return rec.token;
   },
   async extractChars() { await new Promise(r => setTimeout(r, 500)); return []; }, // 预览版没有 AI：只按台词「谁讲」列人物
+  async fetchDoc() { throw new Error('预览版读不了 Google Docs，正式网站才能用'); },
   async parseScript() { await new Promise(r => setTimeout(r, 400)); throw new Error('预览版没有 AI，正式网站 aivideo.uptmarketing.com 才能整理脚本'); },
   async delBrief(token) { DB.save(DB.all().filter(x => x.token !== token)); },
   async setGen(token, i, url) { const list = DB.all(), b = list.find(x => x.token === token); b.chars[i].gen = { url, status: '待确认', note: '', at: new Date().toISOString() }; DB.save(list); },
@@ -400,6 +409,7 @@ const liveApi = {
   checkChar: (t, i, status, note) => call('checkChar', { t, i, status, note }),
   extractChars: p => call('extractChars', p),
   parseScript: p => call('parseScript', p),
+  fetchDoc: url => call('fetchDoc', { url }),
   list: () => call('adminList', { k: ADMIN_KEY }),
   setStatus: (t, status, note) => call('adminStatus', { k: ADMIN_KEY, t, status, note }),
   setGen: (t, i, url) => call('adminGen', { k: ADMIN_KEY, t, i, url }),
@@ -707,20 +717,73 @@ function vStep2() {
 function hasScenes(b) { return b.scenes.some(s => s.visual.trim() || s.lines.some(l => l.text.trim())); }
 function pasteCard() {
   const open = S.pasteOpen != null ? S.pasteOpen : !hasScenes(S.b);
+  const busy = S.parsing;
   return `<div class="card paste">
-    <button class="paste-head" onclick="S.pasteOpen=${!open}; render()"><b>✦ 已经写好脚本？贴进来，AI 帮你整理成分镜</b><span>${open ? '收起' : '展开'}</span></button>
-    ${open ? `<p class="sub" style="margin:10px 0">用你自己的写法就好，台词、画面、旁白混在一起也可以。AI 会照公司的标准分好场次、谁讲、对嘴还是旁白、字卡和秒数，也会找出人物；原稿的台词不会被改写，看不懂的地方写进「❓ 待确认」。整理完你再检查一下，下一步只要帮人物选长相。</p>
-      <textarea id="pasteIn" style="min-height:200px" placeholder="例：&#10;开头：老板娘在柜台切烧肉，看着镜头说「我们家的烧肉每天五点就开始烤！」&#10;然后客人排队，一个安娣说：好吃到我每个礼拜都来&#10;旁白：陈记烧腊，开业三十年……" oninput="S.pasteText=this.value">${esc(S.pasteText || '')}</textarea>
-      <div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn dark" ${S.parsing ? 'disabled' : ''} onclick="doParse()">${S.parsing ? '<span class="spin"></span>AI 整理中，大约 5–15 秒…' : 'AI 帮我整理 →'}</button>
-      ${hasScenes(S.b) ? '<span class="hint">整理好的分镜会取代下面现在写的</span>' : ''}</div>` : ''}
+    <button class="paste-head" onclick="S.pasteOpen=${!open}; render()"><b>✦ 已经写好脚本？丢进来，AI 帮你整理成分镜</b><span>${open ? '收起' : '展开'}</span></button>
+    ${open ? `<p class="sub" style="margin:10px 0 12px">用你自己的格式写好就可以。AI 会照公司的标准分好场次、谁讲、对嘴还是旁白、字卡和秒数，也会找出人物；原稿的台词不会被改写，看不懂的地方写进「❓ 待确认」。整理完你再检查一下，下一步只要帮人物选长相。</p>
+      <label class="drop${busy ? ' busy' : ''}" ondragover="event.preventDefault(); this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault(); this.classList.remove('over'); scriptFile(event.dataTransfer.files[0])">
+        <input type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden onchange="scriptFile(this.files[0]); this.value=''" ${busy ? 'disabled' : ''}>
+        ${busy ? `<span class="spin"></span><b>${esc(S.parsing)}</b>` : `<b>把脚本档案拖进来，或点这里选档案</b><span>PDF、Word（.docx）、TXT</span>`}
+      </label>
+      <div class="linkrow" style="margin-top:10px"><input type="url" id="docUrl" placeholder="或贴 Google Docs 链接" ${busy ? 'disabled' : ''}><button class="btn light" ${busy ? 'disabled' : ''} onclick="scriptDoc()">读取</button></div>
+      <details class="pastebox" ${S.pasteText && !S.pasteFrom ? 'open' : ''}><summary>或直接贴文字</summary>
+        <textarea id="pasteIn" style="min-height:160px" placeholder="把脚本的文字贴在这里" oninput="S.pasteText=this.value; S.pasteFrom=''">${esc(S.pasteFrom ? '' : S.pasteText || '')}</textarea>
+        <button class="btn dark" style="margin-top:8px" ${busy ? 'disabled' : ''} onclick="doParse()">AI 帮我整理 →</button></details>
+      ${hasScenes(S.b) ? '<p class="hint" style="margin:10px 0 0">整理好的分镜会取代下面现在写的。</p>' : ''}` : ''}
     ${S.parseNote ? `<div class="aibar" style="margin:12px 0 0">${esc(S.parseNote)}</div>` : ''}
   </div>`;
 }
+/* 读档案：PDF 用 pdf.js、Word 用 mammoth（用到才载入），TXT 直接读 */
+function loadLib(src) {
+  return new Promise((ok, bad) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => bad(new Error('读档工具载入失败，请检查网络再试一次')); document.head.appendChild(t); });
+}
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+const MAMMOTH = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+async function fileText(f) {
+  const name = f.name.toLowerCase();
+  if (name.endsWith('.txt') || f.type === 'text/plain') return await f.text();
+  if (name.endsWith('.docx')) {
+    await loadLib(MAMMOTH);
+    return (await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+  }
+  if (name.endsWith('.pdf') || f.type === 'application/pdf') {
+    await loadLib(PDFJS);
+    const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = PDFJS.replace('pdf.min.js', 'pdf.worker.min.js');
+    const pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+    let out = '';
+    for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) {
+      const items = (await (await pdf.getPage(i)).getTextContent()).items;
+      let lastY = null;
+      items.forEach(it => { const y = it.transform[5]; if (lastY !== null && Math.abs(y - lastY) > 2) out += '\n'; out += it.str; lastY = y; });
+      out += '\n\n';
+    }
+    if (out.replace(/\s/g, '').length < 10) throw new Error('这份 PDF 读不到文字（可能是扫描的图片），请上传 Word 或文字版的 PDF');
+    return out;
+  }
+  if (name.endsWith('.doc')) throw new Error('旧版 Word（.doc）读不了，请在 Word 里「另存为」.docx 再上传');
+  throw new Error('只收 PDF、Word（.docx）、TXT，或贴 Google Docs 链接');
+}
+async function scriptFile(f) {
+  if (!f || S.parsing) return;
+  if (f.size > 15 * 1024 * 1024) { toast('档案太大了（超过 15MB）', 4000); return; }
+  S.parsing = '正在读「' + f.name + '」…'; render();
+  try { S.pasteText = (await fileText(f)).trim(); S.pasteFrom = f.name; }
+  catch (e) { S.parsing = false; render(); toast(e.message, 6000); return; }
+  S.parsing = false; await doParse();
+}
+async function scriptDoc() {
+  const url = (($('#docUrl') || {}).value || '').trim();
+  if (!url) { toast('先贴 Google Docs 链接'); return; }
+  S.parsing = '正在读 Google Doc…'; render();
+  try { const r = await api.fetchDoc(url); S.pasteText = r.text; S.pasteFrom = 'Google Doc'; }
+  catch (e) { S.parsing = false; render(); toast(e.message, 7000); return; }
+  S.parsing = false; await doParse();
+}
 async function doParse() {
   const text = (S.pasteText || '').trim();
-  if (text.length < 10) { toast('先把脚本贴进来'); return; }
+  if (text.length < 10) { toast(S.pasteFrom ? '这份档案里几乎没有文字' : '先把脚本贴进来'); return; }
   if (hasScenes(S.b) && !confirm('AI 整理好的分镜会取代现在下面写的，确定吗？')) return;
-  const b = S.b; S.parsing = true; S.parseNote = ''; render();
+  const b = S.b; S.parsing = 'AI 整理中，大约 5–15 秒…'; S.parseNote = ''; render();
   try {
     const r = await api.parseScript({ text, lang: LANG[b.lang] || '', client: b.client, type: b.type === '其他' ? b.typeOther : b.type, maxSec: (lim(b) || {}).max || 0 });
     if (S.b !== b) return;
@@ -730,7 +793,7 @@ async function doParse() {
     mergeChars(b, r.chars || []);
     b._aiSig = sceneSig(b); S.ai = { done: true };     // 人物已经一起找好，下一步不用再读一次
     const asks = b.scenes.filter(x => x.ask).length;
-    S.parseNote = `✦ ${r.summary || '整理好了'}　共 ${b.scenes.length} 场${asks ? `，其中 ${asks} 场有「❓ 待确认」（黄色那格），请看一下` : ''}。原稿还留在上面，要重新整理可以展开再按一次。`;
+    S.parseNote = `✦ ${S.pasteFrom ? '读了「' + S.pasteFrom + '」。' : ''}${r.summary || '整理好了'}　共 ${b.scenes.length} 场${asks ? `，其中 ${asks} 场有「❓ 待确认」（黄色那格），请看一下` : ''}。要换一份稿，展开上面再丢一次。`;
     S.pasteOpen = false; S.errors = {};
   } catch (e) { toast(e.message || 'AI 这次没整理好，请再按一次', 5000); }
   finally { S.parsing = false; render(); live(); }
