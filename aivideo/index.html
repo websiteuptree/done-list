@@ -304,6 +304,7 @@ body:has(#modal .modal) .bottom { display: none; }
 </div></div>
 <div id="modal"></div>
 
+<script src="faces.js?v=304bcae7"></script>
 <script>
 /* ---------- 规则：credits 档位 ---------- */
 const LIMITS = {
@@ -315,13 +316,12 @@ const UNIT = { zh: '字', ms: 'patah', en: 'words' };
 const STEPS = ['基本资料', '分镜', '角色', '确认'];
 const STATUSES = ['待审', '退回', '可以做'];
 
-/* ---------- 人像库（数字人库，之后会有 200 个） ---------- */
-const FACES = [
-  { code: 'HM001', sex: '男', race: '华人', age: 22, img: 'img/faces/HM001.jpg?v=2' },
-  { code: 'HF001', sex: '女', race: '华人', age: 27, img: 'img/faces/HF001.jpg?v=2' },
-  { code: 'HM076', sex: '男', race: '印度人', age: 54, img: 'img/faces/HM076.jpg?v=2' },
-  { code: 'HF043', sex: '女', race: '马来人', age: 47, img: 'img/faces/HF043.jpg?v=2' },
+/* ---------- 人像库：faces.js 由 DigitalHumanLibrary_200/export_faces_to_site.py 产生 ---------- */
+const FACES = window.FACES_DATA || [
+  { code: 'HM001', sex: '男', race: '华人', group: '华人', age: 22, img: 'img/faces/HM001.jpg?v=2' },
+  { code: 'HF001', sex: '女', race: '华人', group: '华人', age: 27, img: 'img/faces/HF001.jpg?v=2' },
 ];
+const FACE_GROUPS = ['华人', '马来人', '印度人', '其他'];
 const faceOf = code => FACES.find(f => f.code === code);
 
 /* ---------- 预览版后台：存在浏览器（正式版换成 Apps Script） ---------- */
@@ -418,7 +418,7 @@ function linkList(path, ph) {
 }
 function links(arr) { return (arr || []).filter(x => x && x.trim()); }
 function newScene() { return { name: '', sec: '', visual: '', lines: [], card: '', asset: '', ask: '' }; }
-let S = { view: 'start', step: 0, b: blank(), errors: {}, editing: null, adminSel: null, pickFor: null, faceSex: '' };
+let S = { view: 'start', step: 0, b: blank(), errors: {}, editing: null, adminSel: null, pickFor: null, faceSex: '', faceRace: '' };
 
 /* 谁讲：分镜里直接打名字（老板、女儿…），「品牌旁白」是画外音 */
 const BRAND = '品牌旁白';
@@ -646,11 +646,13 @@ function roleTyped(i) { const c = S.b.chars[i], t = $('#ct' + i); if (t) { t.tex
 function openPicker(i) { S.pickFor = i; S.faceSex = S.b.chars[i].sex || ''; renderModal(); }
 function renderModal() {
   if (S.pickFor == null) { $('#modal').innerHTML = ''; return; }
-  const cur = S.b.chars[S.pickFor].face, list = FACES.filter(f => !S.faceSex || f.sex === S.faceSex);
+  const cur = S.b.chars[S.pickFor].face, list = FACES.filter(f => (!S.faceSex || f.sex === S.faceSex) && (!S.faceRace || f.group === S.faceRace));
   $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this){S.pickFor=null; renderModal()}"><div class="box">
     <div class="head"><h2 style="margin:0">选长相 · 给「${esc(charTitle(S.b.chars[S.pickFor]) || '角色 ' + S.b.chars[S.pickFor].code)}」</h2><button class="btn light" onclick="S.pickFor=null; renderModal()">关闭</button></div>
-    <div class="chips">${['', '男', '女'].map(s => `<button class="chip${S.faceSex === s ? ' on' : ''}" onclick="S.faceSex='${s}'; renderModal()">${s || '全部'}</button>`).join('')}<span class="hint">只看长相就好，穿着在外面写。已按 AI 判断的性别筛好，可以切「全部」。</span></div>
-    <div class="faces">${list.map(f => `<button class="face${cur === f.code ? ' on' : ''}" onclick="chooseFace('${f.code}')"><img src="${f.img}" alt=""><div><b>${f.code}</b><br>${f.race}${f.sex} · ${f.age} 岁</div></button>`).join('')}</div>
+    <div class="chips">${['', '男', '女'].map(s => `<button class="chip${S.faceSex === s ? ' on' : ''}" onclick="S.faceSex='${s}'; renderModal()">${s || '全部'}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:6px">${[''].concat(FACE_GROUPS).map(g => `<button class="chip${S.faceRace === g ? ' on' : ''}" onclick="S.faceRace='${g}'; renderModal()">${g || '全部族裔'}</button>`).join('')}</div>
+    <p class="hint" style="margin:8px 0 0">${list.length} 个可选。只看长相就好，穿着在外面写。性别已按 AI 判断先筛好，可以切「全部」。</p>
+    <div class="faces">${list.map(f => `<button class="face${cur === f.code ? ' on' : ''}" onclick="chooseFace('${f.code}')"><img src="${f.img}" alt="" loading="lazy"><div><b>${f.code}</b><br>${f.race}${f.sex} · ${f.age} 岁</div></button>`).join('')}</div>
   </div></div>`;
 }
 function chooseFace(code) { const c = S.b.chars[S.pickFor]; c.face = code; clr('char' + S.pickFor); S.pickFor = null; renderModal(); render(); }
