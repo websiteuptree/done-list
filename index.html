@@ -1945,6 +1945,15 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   $("dayToday").addEventListener("click", () => setDay(today()));
   $("dayPick").addEventListener("change", () => { if (/^\d{4}-\d{2}-\d{2}$/.test($("dayPick").value)) setDay($("dayPick").value); });
 
+  // Designers to list for a month: leave out anyone gone before the month starts, unless they logged something in it.
+  function monthNames(mm, m) {
+    const first = (m || state.month) + "-01", used = new Set();
+    (mm.cases || []).concat(mm.revs || []).forEach((c) => c.designer && used.add(c.designer));
+    (mm.cal || []).forEach((r) => r.who && r.kind === "leave" && !isGone(r.who, r.date) && used.add(r.who));
+    const list = state.designers.filter((n) => !isGone(n, first) || used.has(n));
+    used.forEach((n) => { if (!list.includes(n)) list.push(n); });
+    return list;
+  }
   function names(day) {
     const list = state.designers.filter((n) => !day || !isGone(n, day));
     allCases().concat(allRevs()).forEach((c) => { if (c.designer && !list.includes(c.designer) && (!day || c.date === day)) list.push(c.designer); });
@@ -2218,7 +2227,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     days.forEach((d) => hr.appendChild(el("th", { class: d === today() ? "today" : "" }, shortDay(d))));
     thead.appendChild(hr); tbl.appendChild(thead);
     const tb = el("tbody");
-    const list = state.designers.filter((n) => !isGone(n, days[0]));
+    const ref = days[0] <= today() && today() <= days[4] ? today() : days[0];
+    const list = state.designers.filter((n) => !isGone(n, ref));
     if (state.me && list.includes(state.me) && !state.viewer) { list.splice(list.indexOf(state.me), 1); list.unshift(state.me); }
     list.forEach((name) => {
       const tr = el("tr");
@@ -2840,7 +2850,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     $("kType").textContent = types.length ? types[0][0] : "—";
     $("kTypeSub").textContent = types.length ? types[0][1] + " 个 case" : "";
     renderMatrix(mm);
-    const pm = new Map(names().map((n) => [n, 0]));
+    const pm = new Map(monthNames(mm).map((n) => [n, 0]));
     mm.cases.forEach((c) => pm.set(c.designer || "未填", (pm.get(c.designer || "未填") || 0) + qtyOf(c)));
     renderBars("byPerson", [...pm.entries()].sort((a, b) => b[1] - a[1]), 0, mm.loaded);
     renderBars("byType", types, 0, mm.loaded);
@@ -2855,7 +2865,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   }
   function renderMatrix(mm) {
     const tbl = $("matrix"); tbl.textContent = "";
-    const n = daysIn(state.month), list = names(), t = today();
+    const n = daysIn(state.month), list = monthNames(mm), t = today();
     const grid = new Map(list.map((d) => [d, new Array(n + 1).fill(0)]));
     mm.cases.forEach((c) => { const day = Number((c.date || "").slice(8, 10)); if (grid.has(c.designer) && day >= 1 && day <= n) grid.get(c.designer)[day] += qtyOf(c); });
     const rc = new Map(); mm.revs.forEach((r) => rc.set(r.designer, (rc.get(r.designer) || 0) + 1));
@@ -3911,8 +3921,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const tail = (7 - ((lead + n) % 7)) % 7;
     for (let i = 0; i < tail; i++) cal.appendChild(el("div", { class: "day out" }));
     $("calLegendHelp").textContent = !mm.loaded ? "载入中…" : any ? "" : "这个月还没有请假或假期。";
-    const cnt = new Map(state.designers.map((x) => [x, 0]));
-    mm.cal.filter((r) => r.kind === "leave" && r.who && !offOn(r.date).holiday).forEach((r) => cnt.set(r.who, (cnt.get(r.who) || 0) + 1));
+    const cnt = new Map(monthNames(mm).map((x) => [x, 0]));
+    mm.cal.filter((r) => r.kind === "leave" && r.who && !offOn(r.date).holiday && cnt.has(r.who)).forEach((r) => cnt.set(r.who, (cnt.get(r.who) || 0) + 1));
     renderBars("leaveBars", [...cnt.entries()].sort((a, b) => b[1] - a[1]), 0, mm.loaded);
   }
 
