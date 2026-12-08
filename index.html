@@ -944,6 +944,16 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
 .legend small { color: var(--muted); font-weight: 500; margin-left: 4px; }
 .donut-c1 { font-size: 34px; font-weight: 300; fill: var(--ink); font-family: var(--font); }
 .donut-c2 { font-size: 12px; fill: var(--muted); font-family: var(--font); }
+
+/* KPI Review 入口（菜单最下面：红框、红底图标、右边写剩几天；交了以后变灰） */
+.side-nav button.kpi-nav { border: 1.5px solid #D33A2C; }
+.side-nav button.kpi-nav svg { background: #D33A2C !important; color: #fff !important; }
+.side-nav button.kpi-nav em { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 800; line-height: 1; background: #D33A2C; color: #fff; border-radius: 999px; padding: 4px 8px; white-space: nowrap; }
+.side-nav button.kpi-nav.done { border-color: transparent; }
+.side-nav button.kpi-nav.done svg { background: var(--glass-soft) !important; color: inherit !important; }
+.side-nav button.kpi-nav.done em { background: rgba(0,0,0,.08); color: #5F5C54; }
+#viewKpi { gap: 0; }
+.kpi-frame { display: block; width: 100%; height: calc(100vh - 40px); min-height: 560px; border: 0; background: transparent; }
 </style>
 
 <div id="tok" data-k="" hidden></div>
@@ -968,6 +978,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     <button type="button" role="tab" id="vList" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>本月明细</span></button>
     <button type="button" role="tab" id="vTeam" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>成员</span></button>
     <button type="button" role="tab" id="vProfile" aria-selected="false"><span class="avatar nav-av" id="navAvatar">?</span><span>My Profile</span></button>
+    <button type="button" role="tab" id="vKpi" class="kpi-nav" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>KPI Review</span><em id="kpiBadge"></em></button>
   </nav>
   <button type="button" class="side-team" id="teamBtn" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span id="teamBtnText">用 Team 视角看</span></button>
   <a class="side-link" id="driveRootBtn" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7"/><path d="M10 14L21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg><span>Design Cases Drive</span></a>
@@ -1320,6 +1331,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     </div>
     <div class="panel"><div class="sec-head"><h2>本月请假天数</h2><span class="hint">只算平日，不算全组假期</span></div><div class="bars" id="leaveBars"></div></div>
   </section>
+
+  <section id="viewKpi" class="view" hidden aria-label="KPI Review"><iframe id="kpiFrame" class="kpi-frame" title="KPI Review"></iframe></section>
 
   <section id="viewProfile" class="view" hidden aria-label="My Profile">
     <div class="panel profile">
@@ -2774,14 +2787,32 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   });
 
   /* ---------- views ---------- */
-  const VIEWS = { daily: ["vDaily", "每日登记"], mine: ["vMine", "我的Case总数"], video: ["vVideo", "Video"], cost: ["vCost", "AI 成本排行"], profile: ["vProfile", "My Profile"], slot: ["vSlot", "Design Slot"], avail: ["vAvail", "AI Video 排期"], out: ["vOut", "Outsource"], calendar: ["vCal", "请假 / 假期"], stats: ["vStats", "本月统计"], list: ["vList", "本月明细"], team: ["vTeam", "成员"] };
+  const VIEWS = { daily: ["vDaily", "每日登记"], mine: ["vMine", "我的Case总数"], video: ["vVideo", "Video"], cost: ["vCost", "AI 成本排行"], profile: ["vProfile", "My Profile"], slot: ["vSlot", "Design Slot"], avail: ["vAvail", "AI Video 排期"], out: ["vOut", "Outsource"], calendar: ["vCal", "请假 / 假期"], stats: ["vStats", "本月统计"], list: ["vList", "本月明细"], team: ["vTeam", "成员"], kpi: ["vKpi", "KPI Review"] };
+  /* ---------- KPI Review（页面是 /kpi/，资料走后台 action "kpi"，见 Kpi.gs） ---------- */
+  function loadKpiStatus() {
+    if (state.viewer || state.watch) return;
+    call("kpi", { op: "status" }).then((s) => {
+      state.kpiShow = !!(s && s.show);
+      $("vKpi").hidden = !state.kpiShow;
+      $("kpiBadge").textContent = (s && s.label) || "";
+      $("kpiBadge").hidden = !(s && s.label);
+      $("vKpi").classList.toggle("done", !!(s && s.done));
+      if (state.kpiShow && location.hash === "#kpi" && state.view !== "kpi") setView("kpi", true);
+    }).catch(() => {});
+  }
+  function loadKpi() {
+    const f = $("kpiFrame");
+    if (!f.getAttribute("src")) f.setAttribute("src", "https://creativeteam.uptmarketing.com/kpi/?k=" + encodeURIComponent(TOKEN) + "&embed=1");
+  }
   function setView(v, fromHash) {
+    const prevView = state.view;
     if (state.viewer && v !== "out" && v !== "avail") v = "slot";
     if (v === "avail" && !state.viewer && !state.watch) v = "daily";   // 排期 is for marketers (and read-only accounts); the team uses the Video page
     if (v === "out" && !state.viewer && !canSee()) v = "daily";
     if ((v === "video" || v === "cost") && !state.videoTeam) v = "daily";
     if (state.watch && (!VIEWS[v] || v === "profile" || v === "mine")) v = "stats";   // read-only accounts land on 本月统计
     if (!VIEWS[v] || (v === "team" && !canManage()) || (v === "stats" && !canSee())) v = v === "stats" ? "list" : "daily";
+    if (v === "kpi" && (!state.kpiShow || state.viewer || state.watch)) v = "daily";   // KPI Review: only people on the list (see Kpi.gs)
     state.view = v;
     Object.keys(VIEWS).forEach((k) => $(VIEWS[k][0]).setAttribute("aria-selected", String(k === v)));
     $("viewDaily").hidden = v !== "daily";
@@ -2794,16 +2825,20 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     $("viewSlot").hidden = v !== "slot";
     $("viewOut").hidden = v !== "out";
     $("viewAvail").hidden = v !== "avail";
+    $("viewKpi").hidden = v !== "kpi";
+    { const band = document.querySelector("header.band"); if (band) band.hidden = v === "kpi"; }
     $("viewStats").hidden = !(v === "stats" || v === "list");
     $("paneStats").hidden = v !== "stats";
     $("paneList").hidden = v !== "list";
-    $("monthBar").hidden = v === "daily" || v === "team" || v === "slot" || v === "avail" || v === "out" || v === "profile" || v === "video" || v === "cost";
+    $("monthBar").hidden = v === "daily" || v === "team" || v === "slot" || v === "avail" || v === "out" || v === "profile" || v === "video" || v === "cost" || v === "kpi";
     if (v === "out") loadOut();
     if (v === "avail") loadAvail();
     if (v === "video") loadVideos();
     if (v === "cost") loadCost();
     if (v === "slot") loadSlots();
     if (v === "team") loadTeam();
+    if (v === "kpi") loadKpi();
+    if (prevView === "kpi" && v !== "kpi") loadKpiStatus();   // they may have just submitted
     $("viewTitle").textContent = VIEWS[v][1];
     if (!fromHash) { try { history.replaceState(null, "", v === "daily" ? location.pathname + location.search : "#" + v); } catch (e) {} }
     renderMonth(); renderCal();
@@ -4012,12 +4047,13 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   function start(d) {
     applyBoot(d);
     db = true;
-    if (started) { const want = location.hash.slice(1) || state.view; if (state.viewer) setView(want, true); else { renderAll(); setView(want, true); if (state.videoTeam && !state.vd.open.length) loadVideoOpen(); } return; }   // fresh boot after the saved one
+    if (started) { const want = location.hash.slice(1) || state.view; if (state.viewer) setView(want, true); else { renderAll(); setView(want, true); if (state.videoTeam && !state.vd.open.length) loadVideoOpen(); loadKpiStatus(); } return; }   // fresh boot after the saved one
     started = true;
     if (state.viewer) { const h0 = location.hash.slice(1); setView(h0 === "out" || h0 === "avail" ? h0 : "slot", true); ready(); setInterval(() => { if (!document.hidden) loadSlots(true); }, 60000); return; }
     ensureMonths();
     renderAll();
     setView(location.hash.slice(1), true);   // re-apply now that admin status is known
+    loadKpiStatus();
     ready();
     showAck();
     startTimers();
