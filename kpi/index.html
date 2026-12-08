@@ -22,7 +22,7 @@
       .then(function (j) {
         if (j && j.ok) return j.data;
         var e = new Error((j && j.error) || 'error');
-        e.code = (j && j.error) === 'forbidden' ? 'invalid_argument' : (j && j.error);
+        e.code = ((j && j.error) === 'forbidden' || (j && j.error) === 'locked') ? 'invalid_argument' : (j && j.error);
         throw e;
       });
   }
@@ -657,8 +657,8 @@ function teamView(arg){const ks=Object.keys(cfg.roster);
 function peer(k){const r=R(k),p=pid(),key='lead:'+k,d0=myLead?.r?.[p]?.[k];
   if(!drafts[key]||drafts[key]._p!==p||(d0?.st||'')!==drafts[key]._src)drafts[key]={...newDraft(d0),_p:p,_src:d0?.st||''};
   const d=drafts[key],lock=d.st==='sent';d.s.out='na';
-  app.innerHTML=`<p class="note">你是 ${esc(r.name)} 的 Senior，请独立评分。</p><div class="panel"><h2>评 ${esc(r.name)} · ${esc(T[r.role].name)}</h2>`+formHTML('lead',r.role,d,lock,{key})+'</div>'+scaleHTML();
-  mountForm('lead',r.role,key,lock,{reopen:true})}
+  app.innerHTML=`<p class="note">${lock?`对 ${esc(r.name)} 的评分已经提交了。要改的话请找 ${esc(cfg.boss)} 退回。`:`你是 ${esc(r.name)} 的 Senior，请独立评分。`}</p><div class="panel"><h2>评 ${esc(r.name)} · ${esc(T[r.role].name)}</h2>`+formHTML('lead',r.role,d,lock,{key})+'</div>'+scaleHTML();
+  mountForm('lead',r.role,key,lock,{})}
 
 /* ---------- director: board ---------- */
 function board(){const ks=Object.keys(cfg.roster);
@@ -687,7 +687,7 @@ function person(k){const r=R(k),p=pid(),x=rec(k),key='boss:'+k;
   const fin=finalOf(k,x),g=grade(fin);
   const st=v=>v?(v.st==='sent'?'已提交':'填写中'):'未开始';
   const tile=(n,d,w)=>`<div class="kpi"><span>${n}</span><b>${sent(d)?f2(total(role,d)):'–'}</b><em>${st(d)} · 占 ${w}%</em></div>`;
-  let h=`<a class="back" href="#board">← 回团队总览</a><div class="panel"><div class="top"><div><h2>${esc(r.name)} · ${esc(T[role].name)}</h2><p class="small muted" style="margin:0">${r.uid?'已绑定 <span data-uid="'+esc(r.uid)+'">…</span>':'还没绑定帐号：请对方打开页面选自己的名字'}</p></div><div class="btns">${sent(x.s)?`<button type="button" id="unlock">退回自评让 ${esc(r.name)} 修改</button>`:''}<button type="button" class="pri" id="publish" ${fin==null||!r.uid?'disabled':''}>${x.res?'重新发布结果':'发布结果给 '+esc(r.name)}</button></div></div>
+  let h=`<a class="back" href="#board">← 回团队总览</a><div class="panel"><div class="top"><div><h2>${esc(r.name)} · ${esc(T[role].name)}</h2><p class="small muted" style="margin:0">${r.uid?'已绑定 <span data-uid="'+esc(r.uid)+'">…</span>':'还没绑定帐号：请对方打开页面选自己的名字'}</p></div><div class="btns">${sent(x.s)?`<button type="button" id="unlock">退回自评让 ${esc(r.name)} 修改</button>`:''}${r.senior&&R(r.senior)&&sent(x.l)?`<button type="button" id="unlockLead">退回 Senior 评分让 ${esc(R(r.senior).name)} 修改</button>`:''}<button type="button" class="pri" id="publish" ${fin==null||!r.uid?'disabled':''}>${x.res?'重新发布结果':'发布结果给 '+esc(r.name)}</button></div></div>
   <div class="kpis"><div class="kpi dark"><span>最终分数</span><b>${f2(fin)}</b><em>${x.res?'已发布 '+new Date(x.res.at).toLocaleDateString('en-GB'):fin==null?'Director 提交后才有':'还没发布'}</em>${g?`<span class="grade">${g[0]} · ${g[1]}</span>`:''}</div>${tile('自评',x.s,cfg.w.self)}${r.senior?tile('Senior · '+esc(R(r.senior)?.name||''),x.l,cfg.w.senior):''}${tile('Director · '+esc(cfg.boss),x.b,cfg.w.boss+(r.senior?0:cfg.w.senior))}</div></div>`;
   if(sent(x.s)||sent(x.l))h+=`<div class="panel q"><h2>自评回顾${r.senior?'与 Senior 评语':''}</h2><div class="cols" style="margin-top:12px">${sent(x.s)?QS.self.map(([q,l])=>`<div class="qcard"><b>${esc(qlab(l))}</b><p>${esc(x.s.q?.[q]||'–')}</p></div>`).join(''):''}${sent(x.l)?QS.lead.map(([q,l])=>`<div class="qcard"><b>Senior：${esc(l)}</b><p>${esc(x.l.q?.[q]||'–')}</p></div>`).join(''):''}</div>${sent(x.s)&&x.s.m&&Object.keys(x.s.m).length?`<p class="small muted">数字：${Object.entries(x.s.m).filter(([m])=>MET[m]).map(([m,v])=>`${MET[m][0]} ${esc(m==='out'&&hasNum(v)?fmtN(v):v)}${MET[m][1]}`).join('　')}${r.target?` · 目标 ${r.target} 件/月`:''}</p>`:''}</div>`;
   else h+=`<p class="note">${esc(r.name)} 还没提交自评。你可以先评，提交后这里会出现对方的分数和差距。</p>`;
@@ -735,6 +735,7 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-r]
   if(t.id==='copy'){const rows=[['姓名','职位','自评','Senior','Director','最终','等级','差距大项目数']];for(const k of Object.keys(cfg.roster)){const r=R(k),x=rec(k),fin=finalOf(k,x),g=grade(fin),tt=d=>sent(d)?f2(total(r.role,d)):'';rows.push([r.name,T[r.role].name,tt(x.s),r.senior?tt(x.l):'',tt(x.b),fin==null?'':f2(fin),g?g[0]+' '+g[1]:'',gaps(r.role,[x.s,x.l,x.b]).length])}
     try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));t.textContent='已复制，去 Sheet 贴上'}catch{t.textContent='复制被浏览器挡住了'}return}
   if(t.id==='unlock'){const k=location.hash.slice(3),uid=R(k).uid;await db.doc('selfrev/'+uid).update({r:{[pid()]:{st:'draft'}}});return}
+  if(t.id==='unlockLead'){const k=location.hash.slice(3),su=R(R(k).senior).uid;await db.doc('lead/'+su).update({r:{[pid()]:{[k]:{st:'draft'}}}});return}
   if(t.id==='publish'){const k=location.hash.slice(3),uid=R(k).uid,s=summaryFor(k);const cur0=all.result[uid]||{};await db.doc('result/'+uid).set({...cur0,r:{...(cur0.r||{}),[pid()]:s}});t.textContent='已发布';return}
 });
 document.addEventListener('click',e=>{const t=e.target.closest('#submit,#reopen');if(!t||!ctxNow)return;const c=ctxNow;
