@@ -3922,7 +3922,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     for (let i = 0; i < tail; i++) cal.appendChild(el("div", { class: "day out" }));
     $("calLegendHelp").textContent = !mm.loaded ? "载入中…" : any ? "" : "这个月还没有请假或假期。";
     const cnt = new Map(monthNames(mm).map((x) => [x, 0]));
-    mm.cal.filter((r) => r.kind === "leave" && r.who && !offOn(r.date).holiday && cnt.has(r.who)).forEach((r) => cnt.set(r.who, (cnt.get(r.who) || 0) + 1));
+    mm.cal.filter((r) => r.kind === "leave" && r.who && !offOn(r.date).holiday && cnt.has(r.who)).forEach((r) => cnt.set(r.who, (cnt.get(r.who) || 0) + (/半天|half/i.test(r.label || "") ? 0.5 : 1)));
     renderBars("leaveBars", [...cnt.entries()].sort((a, b) => b[1] - a[1]), 0, mm.loaded);
   }
 
