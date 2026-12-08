@@ -433,6 +433,13 @@ const isNum=it=>it[4]==='out';
 const numScore=(v,t)=>suggest('out',v,t);
 const hasNum=v=>v!=null&&String(v).trim()!==''&&!isNaN(parseFloat(v));
 function total(role,d){if(!d)return null;const a=secAvgs(role,d.s);if(a.some(x=>x==null))return null;return T[role].sec.reduce((t,sec,i)=>t+a[i]*sec.w,0)/100}
+/* 提交时存一份分数摘要（后台寄提醒信给 Jieyi 用） */
+function sumOf(c){const role=c.role,d=c.d,t=total(role,d),g=grade(t);
+  const its=T[role].sec.flatMap(sec=>sec.items).filter(it=>!isNum(it)&&has(d.s[it[0]])).map(it=>[it[1],+d.s[it[0]]]);
+  const hi=[...its].sort((a,b)=>b[1]-a[1]),top=hi.length?hi[0][1]:null,low=hi.length?hi[hi.length-1][1]:null;
+  const o={total:t==null?null:Math.round(t*100)/100,grade:g?g[0]+' '+g[1]:'',hi:its.filter(x=>x[1]===top).slice(0,3).map(x=>x[0]+' '+x[1]),lo:top===low?[]:its.filter(x=>x[1]===low).slice(0,3).map(x=>x[0]+' '+x[1])};
+  if(c.mode==='self'){const r=R(myKey())||{},n=cntOf(r),a=monAvg(d.m,n);o.out=a?{avg:a.avg,n,target:+r.target||0}:null;o.goals=(d.q.q4||'').split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean).length}
+  return o}
 function grade(v){return v==null?null:v>=8.5?['A','卓越']:v>=6.5?['B+','优秀']:v>=4.5?['B','达标']:v>=2.5?['C','待加强']:['D','需要改进计划']}
 const f2=v=>v==null?'–':v.toFixed(2);
 function rec(k){const r=R(k),p=pid();const s=r.uid?all.selfrev[r.uid]?.r?.[p]:null;const su=r.senior&&R(r.senior)?.uid;const l=su?all.lead[su]?.r?.[p]?.[k]:null;const b=all.boss[p]?.[k];const res=r.uid?all.result[r.uid]?.r?.[p]:null;
@@ -733,7 +740,7 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-r]
 document.addEventListener('click',e=>{const t=e.target.closest('#submit,#reopen');if(!t||!ctxNow)return;const c=ctxNow;
   if(t.id==='submit'){const er=validate(c.mode,c.role,c.d);$('#errs').innerHTML=er.map(x=>`<li>${esc(x)}</li>`).join('');if(er.length){const m=[...document.querySelectorAll('.item')].find(it=>(it.classList.contains('numitem')?c.mode!=='lead'&&!monsOk(c.d.m,c.cnt||12):!has(c.d.s[it.dataset.i]))||it.querySelector('textarea.need'));const q=m||[...document.querySelectorAll('textarea[data-q]')].find(x=>!x.value.trim())||document.querySelector('textarea[data-q]');if(q){showStep(+q.closest('section').dataset.si);q.scrollIntoView({block:'center'})}return}
     if(c.key.startsWith('pv:')){$('#errs').innerHTML='<li>预览：全部填好了。同事按这个按钮就会提交，这里不会真的提交。</li>';return}
-    c.d.st='sent';c.d.at=Date.now();persist(true);mounted=null;render(true)}
+    c.d.st='sent';c.d.at=Date.now();c.d.sum=sumOf(c);persist(true);mounted=null;render(true)}
   else{c.d.st='draft';persist(true);mounted=null;render(true)}});
 app.addEventListener('input',e=>{const t=e.target,c=cur();if(!c||c.lock)return;
   if(t.dataset.n!=null){c.d.n[t.dataset.n]=t.value;t.classList.toggle('need',needOf(val(c.d.s,t.dataset.n))&&!t.value.trim())}
