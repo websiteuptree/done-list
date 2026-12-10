@@ -136,6 +136,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .preview-bar.on { background: var(--rev-soft); }
 .plainbtn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 14px; }
 .plainbtn:hover { border-color: var(--upt); }
+.fold-tool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.fold-tool .plainbtn { padding: 6px 12px; font-size: 13px; }
+.fold-tool .help a { font-weight: 700; }
 .date-in { width: auto; max-width: 220px; }
 .band-main { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 28px; }
 .today-title { display: flex; flex-direction: column; gap: 4px; }
@@ -1115,7 +1118,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         <div class="step">
           <label class="lbl" for="fLink" id="linkLbl">Final Design</label>
           <div class="ctl">
-            <input type="url" id="fLink" placeholder="贴上你的 Drive link">
+            <input type="url" id="fLink" placeholder="贴上你的 Drive link，或按下面「帮我开文件夹」">
+            <div id="fFolderTool"></div>
             <label class="help check" id="noLinkRow"><input type="checkbox" id="fNoLink"> 这个 case 没有链接（for 一些 R&amp;D）</label>
             <a class="help" id="myDrive" href="#" target="_blank" rel="noopener" hidden>打开我这个月的 Drive 文件夹 ↗</a>
           </div>
@@ -1693,6 +1697,37 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   }
   $("fDate").addEventListener("change", () => { if (/^\d{4}-\d{2}-\d{2}$/.test($("fDate").value)) setDate($("fDate").value); });
 
+  // 「帮我开文件夹」: the server makes Design Cases / month / me / "MM-dd Client Type", fills the link box and opens the folder to upload into.
+  function folderTool(input, info) {
+    const wrap = el("div", { class: "fold-tool" });
+    const b = el("button", { type: "button", class: "plainbtn" }, "📁 帮我开文件夹");
+    const msg = el("span", { class: "help" }); msg.hidden = true;
+    b.addEventListener("click", async () => {
+      const i = info();
+      if (!i.client) { msg.hidden = false; msg.textContent = "先填 Case Name，才知道文件夹叫什么。"; return; }
+      const w = window.open("about:blank", "_blank");   // opened now, inside the click, so the browser does not block it
+      b.disabled = true; b.textContent = "开文件夹中…";
+      try {
+        const r = await call("caseFolder", Object.assign({ date: state.date }, i));
+        input.value = r.url; input.dispatchEvent(new Event("input", { bubbles: true }));
+        msg.hidden = false; msg.textContent = "";
+        msg.appendChild(document.createTextNode("已开好「" + r.name + "」，链接也填好了。把成品 upload 进去就行。 "));
+        const a = el("a", { href: r.url, target: "_blank", rel: "noopener" }, "打开文件夹 ↗"); msg.appendChild(a);
+        if (w) w.location.href = r.url;
+        b.textContent = "📁 文件夹已开好";
+      } catch (e) { if (w) w.close(); msg.hidden = false; msg.textContent = "开不到文件夹：" + errMsg(e); b.textContent = "📁 帮我开文件夹"; }
+      finally { b.disabled = false; }
+    });
+    wrap.appendChild(b); wrap.appendChild(msg);
+    return wrap;
+  }
+  (function () {
+    const box = document.getElementById("fFolderTool"); if (!box) return;
+    box.appendChild(folderTool(document.getElementById("fLink"), () => {
+      const rev = state.mode === "rev", picked = rev && !state.revManualOn && state.revCase;
+      return { client: picked ? state.revCase.client : $("fCase").value.trim(), type: picked ? state.revCase.type : (state.type === "其他" ? $("fTypeOther").value.trim() || "其他" : state.type), rev: rev };
+    }));
+  })();
   function updateMyDrive() {
     const mo = state.drive[state.date.slice(0, 7)] || {};
     const url = safeUrl((state.me && mo[state.me]) || mo._folder || "");
@@ -1859,6 +1894,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         const link = el("input", { type: "url", placeholder: "贴上 Final Design 的 Drive link", "aria-label": "Final Design 链接" });
         if (c.link) link.value = c.link;
         row.appendChild(link);
+        const ftool = folderTool(link, () => ({ client: c.client, type: c.type }));
         const qwrap = el("div", { class: "row2" });
         qwrap.appendChild(el("span", { class: "help" }, "Case QTT"));
         const q = el("input", { type: "number", min: "1", max: "99", value: String(qtyOf(c)), style: "width:80px", "aria-label": "Case QTT" });
@@ -1889,7 +1925,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
           catch (e) { st.textContent = errMsg(e); st.className = "status bad"; go.disabled = false; }
         });
         f.appendChild(el("span", { class: "help" }, "完成日期是 " + state.date + "，这个 case 会算在这一天。"));
-        f.appendChild(row); f.appendChild(ct); f.appendChild(qwrap); if (vbox) f.appendChild(vbox); f.appendChild(note); f.appendChild(go); f.appendChild(st); item.appendChild(f);
+        f.appendChild(row); f.appendChild(ftool); f.appendChild(ct); f.appendChild(qwrap); if (vbox) f.appendChild(vbox); f.appendChild(note); f.appendChild(go); f.appendChild(st); item.appendChild(f);
       }
       box.appendChild(item);
     });
