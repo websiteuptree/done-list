@@ -1808,7 +1808,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     $("lkPreview").classList.toggle("empty", !/^\d/.test(name) && !/^沿用/.test(name));
   }
   document.querySelectorAll(".lk-modes [data-lk]").forEach((b) => b.addEventListener("click", () => { setLk(b.dataset.lk); if (state.lk === "own") $("fLink").focus(); }));
-  ["input", "change", "click"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.closest && (e.target.closest("#entryForm") || e.target.id === "dayPick")) requestAnimationFrame(renderLkPreview); }));
+  ["input", "change", "click"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.closest && (e.target.closest("#entryForm") || e.target.id === "dayPick")) setTimeout(renderLkPreview, 0); }));
   function updateMyDrive() {
     const mo = state.drive[state.date.slice(0, 7)] || {};
     const url = safeUrl((state.me && mo[state.me]) || mo._folder || "");
