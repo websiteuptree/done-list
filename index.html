@@ -3375,6 +3375,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
           vdSave(v, f, td).then(() => renderVideos());   // re-draw so the Drive file name shows
         });
         pop.appendChild(u);
+        if (urlKey === "link") pop.appendChild(folderTool(u, () => ({ client: v.client, type: (vdIsEdit(v) ? "Video Editing" : "AI Video"), who: (vdNames(v.designer)[0] || state.me), date: today() })));
         if (isContent) { const q = el("button", { type: "button", class: "chip small", style: "align-self:flex-start" }, "文案在 WhatsApp"); q.addEventListener("click", () => { u.value = ""; n.value = "WhatsApp"; ok.click(); }); pop.appendChild(q); }
         pop.appendChild(n);
         if (fin) ff = vdFinishFields(pop, v);
