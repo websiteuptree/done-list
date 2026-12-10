@@ -1090,7 +1090,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         <div class="step" id="caseStep">
           <label class="lbl" for="fCase">Case Name</label>
           <div class="ctl">
-            <input type="text" id="fCase" maxlength="80" autocomplete="off" placeholder="例如：YIHETANG">
+            <input type="text" id="fCase" maxlength="80" autocomplete="off" placeholder="例如：YIHETANG（打字会出现用过的名字）" list="fCaseList"><datalist id="fCaseList"></datalist>
             <div class="tip" id="dupTip" hidden></div>
           </div>
         </div>
@@ -1475,7 +1475,18 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     list.push(c); fillMkLists();
     return c;
   }
+  // Case Name suggestions: every client name the team has used (Clients sheet + cases and revisions loaded so far).
+  function fillCaseList() {
+    const dl = $("fCaseList"); if (!dl) return;
+    const seen = new Map();
+    (state.clients || []).concat(allCases().map((c) => c.client), allRevs().map((c) => c.client)).forEach((n) => { n = String(n || "").trim(); if (n && !seen.has(norm(n))) seen.set(norm(n), n); });
+    const names = [...seen.values()].sort((a, b) => a.localeCompare(b));
+    if (dl.dataset.n === String(names.length)) return;
+    dl.dataset.n = String(names.length); dl.textContent = "";
+    names.forEach((x) => dl.appendChild(el("option", { value: x })));
+  }
   function fillMkLists() {
+    fillCaseList();
     ["fMkList", "oMkList", "vdMkList"].forEach((id) => { const dl = $(id); if (!dl) return; dl.textContent = ""; [...new Set(state.marketers || [])].sort((a, b) => a.localeCompare(b)).forEach((x) => dl.appendChild(el("option", { value: x }))); });
   }
   function canon(v, list, aliases) {
