@@ -143,6 +143,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .lk-preview .lk-ic { font-size: 24px; line-height: 1; }
 .lk-preview b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); word-break: break-all; }
 .lk-preview span#autoFolderHelp { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.lk-preview .lk-txt { flex: 1; min-width: 0; }
+.lk-preview .lk-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.lk-btn { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 13px; font-weight: 700; font-size: 13px; color: var(--ink); text-decoration: none; cursor: pointer; white-space: nowrap; }
+.lk-btn.dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+.lk-btn:disabled { opacity: .6; }
+.lk-preview.done { border-style: solid; border-color: #2E9E5B; background: rgba(46, 158, 91, .07); }
 .lk-preview.empty { border-color: var(--line); background: transparent; }
 .lk-preview.empty b { color: var(--muted); font-weight: 500; }
 #lkNoneHelp { margin: 0; }
@@ -1141,7 +1147,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
             </div>
             <div class="lk-preview" id="lkPreview">
               <span class="lk-ic" aria-hidden="true">📁</span>
-              <div><b id="lkName">填好 Case Name 就会看到文件夹名字</b><span id="autoFolderHelp">提交后自动开好，知道链接的人都能看</span></div>
+              <div class="lk-txt"><b id="lkName">填好 Case Name 就会看到文件夹名字</b><span id="autoFolderHelp">提交后自动开好，知道链接的人都能看</span></div>
+              <div class="lk-acts" id="lkActs"></div>
             </div>
             <div id="linkBox" hidden><input type="url" id="fLink" placeholder="贴上现成的链接，例如网站网址或别的文件夹 https://…"></div>
             <p class="help" id="lkNoneHelp" hidden>没有链接的话（例如 R&amp;D），在下面 Remarks 写清楚这是什么工作。</p>
@@ -1643,7 +1650,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       if (sub) nm.appendChild(el("small", null, (c.linkName ? "📁 " : "") + sub));
       b.appendChild(nm);
       b.appendChild(el("span", { class: "t" }, [c.type + (Number(c.qty) > 1 ? " ×" + c.qty : ""), c.marketer].filter(Boolean).join(" · ")));
-      b.addEventListener("click", () => { state.revCase = c; renderRevList(); setStatus(""); });
+      b.addEventListener("click", () => { state.revCase = c; renderRevList(); setStatus(""); renderLkPreview(); });
       box.appendChild(b);
     });
   }
@@ -1804,8 +1811,36 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       name = client ? md + " " + client + (type ? " " + type : "") + (rev ? " 改稿" : "") : "填好 Case Name 就会看到文件夹名字";
       sub = (state.mode === "prog" ? "按「开始记进度」后自动开好" : "提交后自动开好") + "，知道链接的人都能看";
     }
+    const ready = /^\d/.test(name) || /^沿用/.test(name);
+    if (state.lkUrl && state.lkFor !== name) state.lkUrl = "";   // case name or type changed after the folder was made
+    const url = /^沿用/.test(name) ? safeUrl(state.revCase.link) : state.lkUrl;
+    if (url && !/^沿用/.test(name)) sub = "已经开好，知道链接的人都能看。提交时会用这个文件夹";
     $("lkName").textContent = name; $("autoFolderHelp").textContent = sub;
-    $("lkPreview").classList.toggle("empty", !/^\d/.test(name) && !/^沿用/.test(name));
+    $("lkPreview").classList.toggle("empty", !ready);
+    $("lkPreview").classList.toggle("done", !!url);
+    const acts = $("lkActs"); acts.textContent = "";
+    if (url) {
+      acts.appendChild(el("a", { href: url, target: "_blank", rel: "noopener", class: "lk-btn dark" }, "打开 ↗"));
+      const cp = el("button", { type: "button", class: "lk-btn" }, "📋 复制链接");
+      cp.addEventListener("click", () => copyText(url).then(() => { cp.textContent = "✓ 已复制"; setTimeout(() => { cp.textContent = "📋 复制链接"; }, 2500); }));
+      acts.appendChild(cp);
+    } else if (ready && state.lkBusy === name) {
+      acts.appendChild(el("button", { type: "button", class: "lk-btn dark", disabled: "" }, "开文件夹中…"));
+    } else if (ready) {
+      const go = el("button", { type: "button", class: "lk-btn dark" }, "现在就开好");
+      go.title = "先开好文件夹，马上 upload 或把链接给 marketer";
+      go.addEventListener("click", async () => {
+        const forName = name, w = window.open("about:blank", "_blank");   // opened inside the click so it is not blocked
+        go.disabled = true; go.textContent = "开文件夹中…"; state.lkBusy = forName;
+        try {
+          const r = await call("caseFolder", { date: state.date, client: picked ? state.revCase.client : $("fCase").value.trim(), type: rev ? "" : (state.type === OTHER ? ($("fTypeOther").value.trim() || "其他") : state.type), rev: rev });
+          state.lkUrl = r.url; state.lkFor = forName;
+          if (w) w.location.href = r.url;
+        } catch (e) { if (w) w.close(); setStatus("开不到文件夹：" + errMsg(e), "bad"); }
+        state.lkBusy = ""; renderLkPreview();
+      });
+      acts.appendChild(go);
+    }
   }
   document.querySelectorAll(".lk-modes [data-lk]").forEach((b) => b.addEventListener("click", () => { setLk(b.dataset.lk); if (state.lk === "own") $("fLink").focus(); }));
   ["input", "change", "click"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.closest && (e.target.closest("#entryForm") || e.target.id === "dayPick")) setTimeout(renderLkPreview, 0); }));
@@ -1835,7 +1870,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     if (marketer === null) { setStatus("请从名单选 Marketer。", "bad"); $("fMarketer").focus(); return; }
     if (!marketer && !picked) { setStatus("请填 Marketer。", "bad"); $("fMarketer").focus(); return; }
     if (!picked) $("fMarketer").value = marketer;
-    const link = state.lk === "own" ? $("fLink").value.trim() : "";
+    const link = state.lk === "own" ? $("fLink").value.trim() : (state.lk === "auto" && state.lkUrl) || "";
     if (state.lk === "own" && !link) { setStatus("请贴现成的链接，或改选「自动开文件夹」。", "bad"); $("fLink").focus(); return; }
     if (link && !safeUrl(link)) { setStatus("链接要用 https:// 开头，整段贴进来。", "bad"); $("fLink").focus(); return; }
     const base = { date: state.date, client: name.slice(0, 80), marketer: marketer.slice(0, 40) };
@@ -1873,7 +1908,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const instant = col === "addCase" || col === "addRev";
     const form = { lk: state.lk, fCase: $("fCase").value, fMarketer: $("fMarketer").value, fLink: $("fLink").value, fNote: $("fNote").value, fWhat: $("fWhat").value, fQty: $("fQty").value, fTypeOther: $("fTypeOther").value, fVType: $("fVType").value, fVDur: $("fVDur").value, fContent: $("fContent").value, noLink: $("fNoLink").checked, revCase: state.revCase, mode: state.mode };
     const clearForm = () => {
-      $("fCase").value = ""; $("fLink").value = ""; $("fNote").value = ""; setTimeout(() => setLk("auto"), 0); $("fWhat").value = ""; $("fQty").value = 1; $("fTypeOther").value = ""; $("fNoLink").checked = false; $("fVType").value = ""; $("fVDur").value = ""; $("fContent").value = "";
+      $("fCase").value = ""; $("fLink").value = ""; $("fNote").value = ""; state.lkUrl = ""; setTimeout(() => setLk("auto"), 0); $("fWhat").value = ""; $("fQty").value = 1; $("fTypeOther").value = ""; $("fNoLink").checked = false; $("fVType").value = ""; $("fVDur").value = ""; $("fContent").value = "";
       if (!doc.videoId && doc.type === "AI Video") state.vd.data = {};   // the server may have linked a job by client + designer
       if (doc.videoId) { const v = (state.vd.open || []).find((x) => x.id === doc.videoId); if (v) { v.status = col === "addCase" ? "done" : "progress"; if (v.status === "done") state.vd.open = state.vd.open.filter((x) => x !== v); } $("fVideo").value = ""; renderVidPick(); state.vd.data = {}; }
       if (col === "addRev") { state.revCase = null; $("revSearch").value = ""; renderRevList(); }
