@@ -136,6 +136,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .preview-bar.on { background: var(--rev-soft); }
 .plainbtn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 14px; }
 .plainbtn:hover { border-color: var(--upt); }
+.linktoggle { border: none; background: none; padding: 2px 0; color: var(--muted); font-size: 13px; text-decoration: underline; cursor: pointer; }
+#linkBox { margin-top: 8px; }
+.folder-card { position: fixed; right: 24px; bottom: 24px; z-index: 940; width: min(380px, calc(100vw - 32px)); background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 40px rgba(0,0,0,.16); padding: 16px 44px 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.folder-card b { font-size: 15px; } .folder-card .sub { color: var(--muted); font-size: 13px; }
+.folder-card .fc-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.folder-card .fc-btn { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 13px; color: var(--ink); text-decoration: none; cursor: pointer; }
+.folder-card .fc-btn.dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+.folder-card .fc-x { position: absolute; top: 10px; right: 10px; border: none; background: none; font-size: 16px; color: var(--muted); cursor: pointer; }
 .fold-tool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
 .fold-tool .plainbtn { padding: 6px 12px; font-size: 13px; }
 .fold-tool .help a { font-weight: 700; }
@@ -1118,9 +1126,12 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         <div class="step">
           <label class="lbl" for="fLink" id="linkLbl">Final Design</label>
           <div class="ctl">
-            <input type="url" id="fLink" placeholder="贴上你的 Drive link，或按下面「帮我开文件夹」">
-            <div id="fFolderTool"></div>
-            <label class="help check" id="noLinkRow"><input type="checkbox" id="fNoLink"> 这个 case 没有链接（for 一些 R&amp;D）</label>
+            <p class="help" id="autoFolderHelp" style="margin:0 0 6px">提交后系统会自动开好这个 case 的 Drive 文件夹（知道链接的人都能看），你把成品 upload 进去就好。</p>
+            <button type="button" class="linktoggle" id="linkToggle">用现成的链接（网站网址、别的文件夹）</button>
+            <div id="linkBox" hidden>
+              <input type="url" id="fLink" placeholder="贴上现成的链接 https://…">
+              <label class="help check" id="noLinkRow"><input type="checkbox" id="fNoLink"> 这个 case 没有链接（for 一些 R&amp;D）</label>
+            </div>
             <a class="help" id="myDrive" href="#" target="_blank" rel="noopener" hidden>打开我这个月的 Drive 文件夹 ↗</a>
           </div>
         </div>
@@ -1568,7 +1579,10 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     $("typeStep").hidden = rev; $("qtyStep").hidden = rev || prog; $("noLinkRow").hidden = rev || prog; $("noteStep").hidden = rev || prog; $("whatStep").hidden = !(rev || prog);
     $("whatLbl").textContent = prog ? "今天做了什么" : "改了什么";
     $("fWhat").placeholder = prog ? "例如：写好分镜、出了定妆图、做完首页" : "例如：换主图背景色，标题改短，加价格标签";
-    $("linkLbl").textContent = rev ? "改好的链接" : prog ? "目前的链接（选填）" : "Final Design";
+    $("linkLbl").textContent = rev ? "改好的链接" : prog ? "文件夹" : "Final Design";
+    $("autoFolderHelp").textContent = rev ? "从清单选了原本的 case，就沿用那个 case 的文件夹；自己打的 case 会自动开一个「改稿」文件夹。"
+      : prog ? "按「开始记进度」后系统会自动开好这个 case 的 Drive 文件夹（知道链接的人都能看），做好的东西 upload 进去。"
+      : "提交后系统会自动开好这个 case 的 Drive 文件夹（知道链接的人都能看），你把成品 upload 进去就好。";
     $("submitBtn").className = "submit" + (rev ? " rev" : prog ? " prog" : "");
     $("submitBtn").textContent = rev ? "提交改稿" : prog ? "开始记进度" : "提交";
     setStatus("");
@@ -1737,6 +1751,26 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       return { client: picked ? state.revCase.client : $("fCase").value.trim(), type: picked ? state.revCase.type : (state.type === "其他" ? $("fTypeOther").value.trim() || "其他" : state.type), rev: rev };
     }));
   })();
+  function copyText(t) {
+    return (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(() => {
+      const x = el("textarea"); x.value = t; document.body.appendChild(x); x.select(); document.execCommand("copy"); x.remove();
+    });
+  }
+  // After a case is saved without a link: the folder the system made, to open (upload) or copy for the marketer. Stays until closed.
+  function showFolder(f, client) {
+    let card = $("folderCard");
+    if (!card) { card = el("div", { id: "folderCard", class: "folder-card", role: "status" }); document.body.appendChild(card); }
+    card.textContent = "";
+    card.appendChild(el("b", null, f.reused ? client + "：沿用原本那个 case 的文件夹" : "📁 " + client + " 的文件夹开好了"));
+    card.appendChild(el("span", { class: "sub" }, f.reused ? "改好的东西放进同一个文件夹就好。" : (f.name ? "「" + f.name + "」" : "") + (f.shared === false ? "，权限没改到，marketer 可能要申请才能看。" : "，知道链接的人都能看。")));
+    const row = el("div", { class: "fc-acts" });
+    row.appendChild(el("a", { href: f.url, target: "_blank", rel: "noopener", class: "fc-btn dark" }, "打开文件夹去 upload ↗"));
+    const cp = el("button", { type: "button", class: "fc-btn" }, "📋 复制给 Marketer 的链接");
+    cp.addEventListener("click", () => copyText(f.url).then(() => { cp.textContent = "✓ 已复制"; setTimeout(() => { cp.textContent = "📋 复制给 Marketer 的链接"; }, 2500); }));
+    row.appendChild(cp); card.appendChild(row);
+    const x = el("button", { type: "button", class: "fc-x", "aria-label": "关掉" }, "✕"); x.addEventListener("click", () => card.remove()); card.appendChild(x);
+  }
+  $("linkToggle").addEventListener("click", () => { const b = $("linkBox"); b.hidden = !b.hidden; if (!b.hidden) $("fLink").focus(); });
   function updateMyDrive() {
     const mo = state.drive[state.date.slice(0, 7)] || {};
     const url = safeUrl((state.me && mo[state.me]) || mo._folder || "");
@@ -1770,7 +1804,6 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     let col, doc, ok;
     if (state.mode === "new") {
       const noLink = $("fNoLink").checked;
-      if (!link && !noLink) { setStatus("请贴 Final Design 链接（Drive 或网站网址）。没有链接的话，勾下面那一格。", "bad"); $("fLink").focus(); return; }
       if (noLink && !link && !$("fNote").value.trim()) { setStatus("没有链接的话，Remarks 要写这是什么工作。", "bad"); $("fNote").focus(); return; }
       let type = state.type;
       if (type === OTHER) { type = $("fTypeOther").value.trim().slice(0, 30) || OTHER; }
@@ -1779,7 +1812,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       if (!$("fContent").value.trim()) { setStatus("请填 Content：marketer 给的文案链接，或按「文案在 WhatsApp」/「没有文案」。", "bad"); $("fContent").focus(); return; }
       if (isAIV(type) && (!vType || !vDur)) { setStatus("AI Video 完成要填 Video 类型和时长。", "bad"); (vType ? $("fVDur") : $("fVType")).focus(); return; }
       col = "addCase";
-      doc = Object.assign(base, { type, qty, link: link.slice(0, 500), note: $("fNote").value.trim().slice(0, 120), videoId: $("fVideo").value || "", content: $("fContent").value.trim().slice(0, 500) }, isAIV(type) ? { videoType: vType.slice(0, 40), duration: vDur.slice(0, 20) } : {});
+      doc = Object.assign(base, { autoFolder: !link && !noLink, type, qty, link: link.slice(0, 500), note: $("fNote").value.trim().slice(0, 120), videoId: $("fVideo").value || "", content: $("fContent").value.trim().slice(0, 500) }, isAIV(type) ? { videoType: vType.slice(0, 40), duration: vDur.slice(0, 20) } : {});
       ok = "已提交：" + doc.client + " · " + type + " × " + qty;
     } else if (state.mode === "prog") {
       const what = $("fWhat").value.trim();
@@ -1787,13 +1820,13 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       let type = state.type;
       if (type === OTHER) { type = $("fTypeOther").value.trim().slice(0, 30) || OTHER; }
       col = "startCase";
-      doc = Object.assign(base, { type, qty: /^ai ?video$/i.test(type) ? 3 : 1, what: what.slice(0, 300), link: link.slice(0, 500), videoId: $("fVideo").value || "", content: $("fContent").value.trim().slice(0, 500) });
+      doc = Object.assign(base, { autoFolder: !link, type, qty: /^ai ?video$/i.test(type) ? 3 : 1, what: what.slice(0, 300), link: link.slice(0, 500), videoId: $("fVideo").value || "", content: $("fContent").value.trim().slice(0, 500) });
       ok = "已开始记进度：" + doc.client + "。之后每天在上面「你进行中的 case」记进度，做完按「完成了」。";
     } else {
       const what = $("fWhat").value.trim();
       if (!what) { setStatus("写一下改了什么。", "bad"); $("fWhat").focus(); return; }
       col = "addRev";
-      doc = Object.assign(base, { what: what.slice(0, 300), link: link.slice(0, 500), caseId: picked ? state.revCase.id : "" });
+      doc = Object.assign(base, { autoFolder: !link, what: what.slice(0, 300), link: link.slice(0, 500), caseId: picked ? state.revCase.id : "" });
       ok = "已记录改稿：" + doc.client + (picked ? "（" + state.revCase.date.slice(5).split("-").map(Number).join("/") + " 交的那一笔）" : "");
     }
     const btn = $("submitBtn");
@@ -1802,6 +1835,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const instant = col === "addCase" || col === "addRev";
     const form = { fCase: $("fCase").value, fMarketer: $("fMarketer").value, fLink: $("fLink").value, fNote: $("fNote").value, fWhat: $("fWhat").value, fQty: $("fQty").value, fTypeOther: $("fTypeOther").value, fVType: $("fVType").value, fVDur: $("fVDur").value, fContent: $("fContent").value, noLink: $("fNoLink").checked, revCase: state.revCase, mode: state.mode };
     const clearForm = () => {
+      $("linkBox").hidden = true;
       $("fCase").value = ""; $("fLink").value = ""; $("fNote").value = ""; $("fWhat").value = ""; $("fQty").value = 1; $("fTypeOther").value = ""; $("fNoLink").checked = false; $("fVType").value = ""; $("fVDur").value = ""; $("fContent").value = "";
       if (!doc.videoId && doc.type === "AI Video") state.vd.data = {};   // the server may have linked a job by client + designer
       if (doc.videoId) { const v = (state.vd.open || []).find((x) => x.id === doc.videoId); if (v) { v.status = col === "addCase" ? "done" : "progress"; if (v.status === "done") state.vd.open = state.vd.open.filter((x) => x !== v); } $("fVideo").value = ""; renderVidPick(); state.vd.data = {}; }
@@ -1822,6 +1856,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       if (col === "startCase") setMode("new");
       if (col === "addCase") state.myCases = null;   // new case shows up in the 改稿 list next time
       if (!instant) { clearForm(); if (state.day !== doc.date) setDay(doc.date); }
+      if (res && res.folder) showFolder(res.folder, doc.client);
       if (!state.pending.length) setStatus(ok + (instant ? " ✓ 已存好" : ""), "ok");
     } catch (err) {
       if (pend) {
@@ -1829,6 +1864,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         if (form.mode === "rev") setMode("rev");
         ["fCase", "fMarketer", "fLink", "fNote", "fWhat", "fQty", "fTypeOther", "fVType", "fVDur", "fContent"].forEach((k) => { $(k).value = form[k]; });
         $("fNoLink").checked = form.noLink; state.revCase = form.revCase; renderRevList(); checkDup();
+        if (form.fLink || form.noLink) $("linkBox").hidden = false;
         const em = errMsg(err);
         setStatus(/再按一次/.test(em) ? "没存到，内容已经放回表格，请再按一次提交。" : "没存到：" + em + " 内容已经放回表格。", "bad");
       } else setStatus(errMsg(err), "bad");
@@ -1900,10 +1936,23 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       } else if (state.ogOpen === c.id + ":f") {
         const f = el("div", { class: "og-form" });
         const row = el("div", { class: "row2" });
-        const link = el("input", { type: "url", placeholder: "贴上 Final Design 的 Drive link", "aria-label": "Final Design 链接" });
+        const link = el("input", { type: "url", placeholder: "贴上现成的链接 https://…", "aria-label": "Final Design 链接" });
         if (c.link) link.value = c.link;
-        row.appendChild(link);
-        const ftool = folderTool(link, () => ({ client: c.client, type: c.type }));
+        row.appendChild(link); row.hidden = true;
+        const ftool = el("div", { class: "fold-tool" });
+        if (safeUrl(c.link)) {   // the folder made when the case started
+          ftool.appendChild(el("span", { class: "help" }, "成品放在这个 case 的文件夹："));
+          ftool.appendChild(el("a", { href: c.link, target: "_blank", rel: "noopener", class: "plainbtn" }, "打开文件夹 ↗"));
+          const cp = el("button", { type: "button", class: "plainbtn" }, "📋 复制给 Marketer 的链接");
+          cp.addEventListener("click", () => copyText(c.link).then(() => { cp.textContent = "✓ 已复制"; setTimeout(() => { cp.textContent = "📋 复制给 Marketer 的链接"; }, 2500); }));
+          ftool.appendChild(cp);
+        } else {
+          ftool.appendChild(el("span", { class: "help" }, "按「完成」后系统会自动开好文件夹。想先开好再 upload，按这里："));
+          ftool.appendChild(folderTool(link, () => ({ client: c.client, type: c.type })));
+        }
+        const tg = el("button", { type: "button", class: "linktoggle" }, "换成别的链接");
+        tg.addEventListener("click", () => { row.hidden = !row.hidden; if (!row.hidden) link.focus(); });
+        ftool.appendChild(tg);
         const qwrap = el("div", { class: "row2" });
         qwrap.appendChild(el("span", { class: "help" }, "Case QTT"));
         const q = el("input", { type: "number", min: "1", max: "99", value: String(qtyOf(c)), style: "width:80px", "aria-label": "Case QTT" });
@@ -1926,11 +1975,10 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         go.addEventListener("click", async () => {
           const u = link.value.trim();
           if (u && !safeUrl(u)) { st.textContent = "链接要用 https:// 开头，整段贴进来。"; st.className = "status bad"; return; }
-          if (!u && !note.value.trim()) { st.textContent = "请贴 Final Design 链接；没有链接就在 Remarks 写清楚。"; st.className = "status bad"; return; }
           if (!ct.value.trim()) { st.textContent = "请填 Content：marketer 给的文案链接，或写 WhatsApp / 无。"; st.className = "status bad"; ct.focus(); return; }
           if (vt && (!vt.value.trim() || !vdur.value.trim())) { st.textContent = "AI Video 完成要填 Video 类型和时长。"; st.className = "status bad"; (vt.value.trim() ? vdur : vt).focus(); return; }
           go.disabled = true;
-          try { putMonth(await call("finish", Object.assign({ caseId: c.id, date: state.date, link: u, qty: clampQty(q.value), note: note.value.trim(), content: ct.value.trim() }, vt ? { videoType: vt.value.trim(), duration: vdur.value.trim() } : {}))); if (vt && state.vd) state.vd.data = {}; state.ogOpen = ""; setStatus("已完成：" + c.client + " · " + c.type + " × " + clampQty(q.value), "ok"); renderAll(); if (state.day !== state.date) setDay(state.date); }
+          try { const fres = await call("finish", Object.assign({ autoFolder: !u, caseId: c.id, date: state.date, link: u, qty: clampQty(q.value), note: note.value.trim(), content: ct.value.trim() }, vt ? { videoType: vt.value.trim(), duration: vdur.value.trim() } : {})); putMonth(fres); if (fres.folder) showFolder(fres.folder, c.client); if (vt && state.vd) state.vd.data = {}; state.ogOpen = ""; setStatus("已完成：" + c.client + " · " + c.type + " × " + clampQty(q.value), "ok"); renderAll(); if (state.day !== state.date) setDay(state.date); }
           catch (e) { st.textContent = errMsg(e); st.className = "status bad"; go.disabled = false; }
         });
         f.appendChild(el("span", { class: "help" }, "完成日期是 " + state.date + "，这个 case 会算在这一天。"));
