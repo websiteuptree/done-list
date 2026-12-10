@@ -1711,8 +1711,17 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         const r = await call("caseFolder", Object.assign({ date: state.date }, i));
         input.value = r.url; input.dispatchEvent(new Event("input", { bubbles: true }));
         msg.hidden = false; msg.textContent = "";
-        msg.appendChild(document.createTextNode("已开好「" + r.name + "」，链接也填好了。把成品 upload 进去就行。 "));
+        msg.appendChild(document.createTextNode("已开好「" + r.name + "」，链接也填好了。把成品 upload 进去就行。 "
+          + (r.shared ? "（知道链接的人都能看）" : "（权限没改到，marketer 可能要申请才能看）") + " "));
         const a = el("a", { href: r.url, target: "_blank", rel: "noopener" }, "打开文件夹 ↗"); msg.appendChild(a);
+        wrap.querySelectorAll(".fold-copy").forEach((x) => x.remove());
+        const cp = el("button", { type: "button", class: "plainbtn fold-copy" }, "📋 复制给 Marketer 的链接");
+        cp.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(r.url); }
+          catch (e) { const t = el("textarea"); t.value = r.url; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+          cp.textContent = "✓ 已复制，可以贴给 Marketer"; setTimeout(() => { cp.textContent = "📋 复制给 Marketer 的链接"; }, 2500);
+        });
+        wrap.appendChild(cp);
         if (w) w.location.href = r.url;
         b.textContent = "📁 文件夹已开好";
       } catch (e) { if (w) w.close(); msg.hidden = false; msg.textContent = "开不到文件夹：" + errMsg(e); b.textContent = "📁 帮我开文件夹"; }
