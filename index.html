@@ -2082,6 +2082,11 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       f.appendChild(field("what", kind === "revs" ? "改了什么" : "这天做了什么", "textarea", x.what));
       f.appendChild(field("link", "链接（选填）", "url", x.link));
     }
+    if (inputs.link && kind !== "progress") inputs.link.parentNode.after(folderTool(inputs.link, () => ({
+      client: (inputs.client ? inputs.client.value.trim() : "") || x.client,
+      type: (inputs.type ? (inputs.type.value === OTHER ? "其他" : inputs.type.value) : "") || x.type || "",
+      rev: kind === "revs", who: x.designer || state.me,
+      date: (inputs.date && /^\d{4}-\d{2}-\d{2}$/.test(inputs.date.value) ? inputs.date.value : "") || x.date || state.date })));
     if (!og) f.appendChild(field("date", "日期", "date", x.date));
     const acts = el("div", { class: "acts" });
     const save = el("button", { type: "button", class: "save" }, "保存");
@@ -3326,6 +3331,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       pop.appendChild(el("div", { class: "help" }, "完成前补上这几样"));
       pop.appendChild(el("div", { class: "fin-lbl" }, "成片链接"));
       const u = el("input", { type: "url", placeholder: "贴上成片的 Drive link", "aria-label": "成片链接" }); u.value = v.link || ""; pop.appendChild(u);
+      pop.appendChild(folderTool(u, () => ({ client: v.client, type: (vdIsEdit(v) ? "Video Editing" : "AI Video"), who: (vdNames(v.designer)[0] || state.me), date: today() })));
       const ff = vdFinishFields(pop, v);
       const st = el("span", { class: "status" });
       const ok = el("button", { type: "button", class: "save" }, "完成");
@@ -3491,6 +3497,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const tl = el("label", null, "Video 类型"), ti = el("input", { type: "text", maxlength: "40", list: "vdTypeList", placeholder: "例如 Sale / Creative" }); ti.value = v.videoType || ""; tl.appendChild(ti);
     two.appendChild(sl); two.appendChild(tl); two.appendChild(dl); f.appendChild(two);
     const ll = el("label", null, "Final 链接"), li = el("input", { type: "url", placeholder: "贴上成片的 Drive link" }); li.value = v.link || ""; ll.appendChild(li); f.appendChild(ll);
+    f.appendChild(folderTool(li, () => ({ client: v.client, type: (vdIsEdit(v) ? "Video Editing" : "AI Video"), who: (vdNames(v.designer)[0] || state.me), date: today() })));
     const acts = el("div", { class: "acts" }), save = el("button", { type: "button", class: "save" }, "保存"), stt = el("span", { class: "status" });
     save.addEventListener("click", async () => {
       if (li.value.trim() && !safeUrl(li.value.trim())) { stt.textContent = "链接要用 https:// 开头。"; stt.className = "status bad"; return; }
@@ -3535,6 +3542,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     field("due", "Due Date", "date");
     field("status", "Status", "select");
     field("link", "Final 链接", "url", { placeholder: "成片的 Drive link" });
+    inputs.link.parentNode.appendChild(folderTool(inputs.link, () => ({ client: inputs.client.value.trim(), type: kind, who: picked[0] || state.me, date: today() })));
     box.appendChild(g);
     // designers: chips, several allowed; none = Not Yet Assign
     let picked = vdNames(v.designer).map((n) => state.designers.find((d) => norm(d) === norm(n)) || n);
