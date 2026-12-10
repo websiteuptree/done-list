@@ -144,6 +144,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .lk-preview b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); word-break: break-all; }
 .lk-preview span#autoFolderHelp { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 .lk-preview .lk-txt { flex: 1; min-width: 0; }
+.lk-preview .lk-label { margin-top: 8px; width: 100%; max-width: 420px; box-sizing: border-box; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 10px; font-size: 13px; }
 .lk-preview .lk-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .lk-btn { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 13px; font-weight: 700; font-size: 13px; color: var(--ink); text-decoration: none; cursor: pointer; white-space: nowrap; }
 .lk-btn.dark { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -1147,7 +1148,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
             </div>
             <div class="lk-preview" id="lkPreview">
               <span class="lk-ic" aria-hidden="true">📁</span>
-              <div class="lk-txt"><b id="lkName">填好 Case Name 就会看到文件夹名字</b><span id="autoFolderHelp">提交后自动开好，知道链接的人都能看</span></div>
+              <div class="lk-txt"><b id="lkName">填好 Case Name 就会看到文件夹名字</b><span id="autoFolderHelp">提交后自动开好，知道链接的人都能看</span>
+                <input type="text" id="lkLabel" class="lk-label" maxlength="30" autocomplete="off" placeholder="区分用（选填）：同一天同客户有两个 case 时写，例如 Refinance"></div>
               <div class="lk-acts" id="lkActs"></div>
             </div>
             <div id="linkBox" hidden><input type="url" id="fLink" placeholder="贴上现成的链接，例如网站网址或别的文件夹 https://…"></div>
@@ -1819,14 +1821,16 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     else {
       const client = (picked ? state.revCase.client : $("fCase").value).trim().replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ");
       const type = rev ? "" : (state.type === OTHER ? ($("fTypeOther").value.trim() || "其他") : (state.type || ""));
-      name = client ? md + " " + client + (type ? " " + type : "") + (rev ? " 改稿" : "") : "填好 Case Name 就会看到文件夹名字";
+      const tag = ($("lkLabel").value || "").trim().replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").slice(0, 30);
+      name = client ? md + " " + client + (type ? " " + type : "") + (tag ? " " + tag : "") + (rev ? " 改稿" : "") : "填好 Case Name 就会看到文件夹名字";
       sub = (state.mode === "prog" ? "按「开始记进度」后自动开好" : "提交后自动开好") + "，知道链接的人都能看";
     }
     const ready = /^\d/.test(name) || /^沿用/.test(name);
     if (state.lkUrl && state.lkFor !== name) state.lkUrl = "";   // case name or type changed after the folder was made
     const url = /^沿用/.test(name) ? safeUrl(state.revCase.link) : state.lkUrl;
     if (url && !/^沿用/.test(name)) sub = "已经开好，知道链接的人都能看。提交时会用这个文件夹";
-    $("lkName").textContent = name; $("autoFolderHelp").textContent = sub;
+    $("lkName").textContent = url && state.lkUrl && state.lkReal ? state.lkReal : name; $("autoFolderHelp").textContent = sub;
+    $("lkLabel").hidden = /^沿用/.test(name) || !!(url && state.lkUrl);
     $("lkPreview").classList.toggle("empty", !ready);
     $("lkPreview").classList.toggle("done", !!url);
     const acts = $("lkActs"); acts.textContent = "";
@@ -1844,8 +1848,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         const forName = name, w = window.open("about:blank", "_blank");   // opened inside the click so it is not blocked
         go.disabled = true; go.textContent = "开文件夹中…"; state.lkBusy = forName;
         try {
-          const r = await call("caseFolder", { date: state.date, client: picked ? state.revCase.client : $("fCase").value.trim(), type: rev ? "" : (state.type === OTHER ? ($("fTypeOther").value.trim() || "其他") : state.type), rev: rev });
-          state.lkUrl = r.url; state.lkFor = forName;
+          const r = await call("caseFolder", { label: ($("lkLabel").value || "").trim(), date: state.date, client: picked ? state.revCase.client : $("fCase").value.trim(), type: rev ? "" : (state.type === OTHER ? ($("fTypeOther").value.trim() || "其他") : state.type), rev: rev });
+          state.lkUrl = r.url; state.lkFor = forName; state.lkReal = r.name;
           if (w) w.location.href = r.url;
         } catch (e) { if (w) w.close(); setStatus("开不到文件夹：" + errMsg(e), "bad"); }
         state.lkBusy = ""; renderLkPreview();
@@ -1884,7 +1888,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const link = state.lk === "own" ? $("fLink").value.trim() : (state.lk === "auto" && state.lkUrl) || "";
     if (state.lk === "own" && !link) { setStatus("请贴现成的链接，或改选「自动开文件夹」。", "bad"); $("fLink").focus(); return; }
     if (link && !safeUrl(link)) { setStatus("链接要用 https:// 开头，整段贴进来。", "bad"); $("fLink").focus(); return; }
-    const base = { date: state.date, client: name.slice(0, 80), marketer: marketer.slice(0, 40) };
+    const base = { folderLabel: ($("lkLabel").value || "").trim().slice(0, 30), date: state.date, client: name.slice(0, 80), marketer: marketer.slice(0, 40) };
     let col, doc, ok;
     if (state.mode === "new") {
       const noLink = $("fNoLink").checked;
@@ -1919,7 +1923,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const instant = col === "addCase" || col === "addRev";
     const form = { lk: state.lk, fCase: $("fCase").value, fMarketer: $("fMarketer").value, fLink: $("fLink").value, fNote: $("fNote").value, fWhat: $("fWhat").value, fQty: $("fQty").value, fTypeOther: $("fTypeOther").value, fVType: $("fVType").value, fVDur: $("fVDur").value, fContent: $("fContent").value, noLink: $("fNoLink").checked, revCase: state.revCase, mode: state.mode };
     const clearForm = () => {
-      $("fCase").value = ""; $("fLink").value = ""; $("fNote").value = ""; state.lkUrl = ""; setTimeout(() => setLk("auto"), 0); $("fWhat").value = ""; $("fQty").value = 1; $("fTypeOther").value = ""; $("fNoLink").checked = false; $("fVType").value = ""; $("fVDur").value = ""; $("fContent").value = "";
+      $("fCase").value = ""; $("fLink").value = ""; $("fNote").value = ""; state.lkUrl = ""; state.lkReal = ""; $("lkLabel").value = ""; setTimeout(() => setLk("auto"), 0); $("fWhat").value = ""; $("fQty").value = 1; $("fTypeOther").value = ""; $("fNoLink").checked = false; $("fVType").value = ""; $("fVDur").value = ""; $("fContent").value = "";
       if (!doc.videoId && doc.type === "AI Video") state.vd.data = {};   // the server may have linked a job by client + designer
       if (doc.videoId) { const v = (state.vd.open || []).find((x) => x.id === doc.videoId); if (v) { v.status = col === "addCase" ? "done" : "progress"; if (v.status === "done") state.vd.open = state.vd.open.filter((x) => x !== v); } $("fVideo").value = ""; renderVidPick(); state.vd.data = {}; }
       if (col === "addRev") { state.revCase = null; $("revSearch").value = ""; renderRevList(); }
@@ -2225,7 +2229,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     if (inputs.link && kind !== "progress") inputs.link.parentNode.after(folderTool(inputs.link, () => ({
       client: (inputs.client ? inputs.client.value.trim() : "") || x.client,
       type: (inputs.type ? (inputs.type.value === OTHER ? "其他" : inputs.type.value) : "") || x.type || "",
-      rev: kind === "revs", who: x.designer || state.me,
+      rev: kind === "revs", who: x.designer || state.me, selfId: x.id,
       date: (inputs.date && /^\d{4}-\d{2}-\d{2}$/.test(inputs.date.value) ? inputs.date.value : "") || x.date || state.date })));
     if (!og) f.appendChild(field("date", "日期", "date", x.date));
     const acts = el("div", { class: "acts" });
