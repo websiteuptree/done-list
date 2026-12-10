@@ -137,7 +137,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .plainbtn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 14px; }
 .plainbtn:hover { border-color: var(--upt); }
 .linktoggle { border: none; background: none; padding: 2px 0; color: var(--muted); font-size: 13px; text-decoration: underline; cursor: pointer; }
-#linkBox { margin-top: 8px; }
+#linkBox { margin-top: 10px; }
+.lk-modes { margin-bottom: 10px; }
+.lk-preview { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px dashed var(--upt); border-radius: 14px; background: rgba(255, 214, 0, .08); }
+.lk-preview .lk-ic { font-size: 24px; line-height: 1; }
+.lk-preview b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); word-break: break-all; }
+.lk-preview span#autoFolderHelp { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.lk-preview.empty { border-color: var(--line); background: transparent; }
+.lk-preview.empty b { color: var(--muted); font-weight: 500; }
+#lkNoneHelp { margin: 0; }
 .folder-card { position: fixed; right: 24px; bottom: 24px; z-index: 940; width: min(380px, calc(100vw - 32px)); background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 40px rgba(0,0,0,.16); padding: 16px 44px 16px 18px; display: flex; flex-direction: column; gap: 6px; }
 .folder-card b { font-size: 15px; } .folder-card .sub { color: var(--muted); font-size: 13px; }
 .folder-card .fc-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
@@ -1126,13 +1134,18 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         <div class="step">
           <label class="lbl" for="fLink" id="linkLbl">Final Design</label>
           <div class="ctl">
-            <p class="help" id="autoFolderHelp" style="margin:0 0 6px">提交后系统会自动开好这个 case 的 Drive 文件夹（知道链接的人都能看），你把成品 upload 进去就好。</p>
-            <button type="button" class="linktoggle" id="linkToggle">用现成的链接（网站网址、别的文件夹）</button>
-            <div id="linkBox" hidden>
-              <input type="url" id="fLink" placeholder="贴上现成的链接 https://…">
-              <label class="help check" id="noLinkRow"><input type="checkbox" id="fNoLink"> 这个 case 没有链接（for 一些 R&amp;D）</label>
+            <div class="chips lk-modes" role="group" aria-label="Final Design 链接">
+              <button type="button" class="chip small" data-lk="auto" aria-pressed="true">自动开文件夹</button>
+              <button type="button" class="chip small" data-lk="own" aria-pressed="false">用现成链接</button>
+              <button type="button" class="chip small" data-lk="none" id="noLinkRow" aria-pressed="false">没有链接</button>
             </div>
-            <a class="help" id="myDrive" href="#" target="_blank" rel="noopener" hidden>打开我这个月的 Drive 文件夹 ↗</a>
+            <div class="lk-preview" id="lkPreview">
+              <span class="lk-ic" aria-hidden="true">📁</span>
+              <div><b id="lkName">填好 Case Name 就会看到文件夹名字</b><span id="autoFolderHelp">提交后自动开好，知道链接的人都能看</span></div>
+            </div>
+            <div id="linkBox" hidden><input type="url" id="fLink" placeholder="贴上现成的链接，例如网站网址或别的文件夹 https://…"></div>
+            <p class="help" id="lkNoneHelp" hidden>没有链接的话（例如 R&amp;D），在下面 Remarks 写清楚这是什么工作。</p>
+            <input type="checkbox" id="fNoLink" hidden>
           </div>
         </div>
         <div class="step" id="noteStep">
@@ -1580,9 +1593,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     $("whatLbl").textContent = prog ? "今天做了什么" : "改了什么";
     $("fWhat").placeholder = prog ? "例如：写好分镜、出了定妆图、做完首页" : "例如：换主图背景色，标题改短，加价格标签";
     $("linkLbl").textContent = rev ? "改好的链接" : prog ? "文件夹" : "Final Design";
-    $("autoFolderHelp").textContent = rev ? "从清单选了原本的 case，就沿用那个 case 的文件夹；自己打的 case 会自动开一个「改稿」文件夹。"
-      : prog ? "按「开始记进度」后系统会自动开好这个 case 的 Drive 文件夹（知道链接的人都能看），做好的东西 upload 进去。"
-      : "提交后系统会自动开好这个 case 的 Drive 文件夹（知道链接的人都能看），你把成品 upload 进去就好。";
+    renderLkPreview();
     $("submitBtn").className = "submit" + (rev ? " rev" : prog ? " prog" : "");
     $("submitBtn").textContent = rev ? "提交改稿" : prog ? "开始记进度" : "提交";
     setStatus("");
@@ -1770,12 +1781,38 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     row.appendChild(cp); card.appendChild(row);
     const x = el("button", { type: "button", class: "fc-x", "aria-label": "关掉" }, "✕"); x.addEventListener("click", () => card.remove()); card.appendChild(x);
   }
-  $("linkToggle").addEventListener("click", () => { const b = $("linkBox"); b.hidden = !b.hidden; if (!b.hidden) $("fLink").focus(); });
+  // Final Design link: auto folder (default) / an existing link / no link. The card shows the folder that will be made.
+  state.lk = "auto";
+  function setLk(k) {
+    if (k === "none" && state.mode !== "new") k = "auto";
+    state.lk = k;
+    document.querySelectorAll(".lk-modes [data-lk]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lk === k)));
+    $("lkPreview").hidden = k !== "auto"; $("linkBox").hidden = k !== "own"; $("lkNoneHelp").hidden = k !== "none";
+    $("fNoLink").checked = k === "none";
+    renderLkPreview();
+  }
+  function renderLkPreview() {
+    if (!$("lkPreview")) return;
+    if (state.lk === "none" && state.mode !== "new") { setLk("auto"); return; }
+    const md = (state.date || today()).slice(5);
+    const rev = state.mode === "rev", picked = rev && !state.revManualOn && state.revCase;
+    let name, sub;
+    if (picked && safeUrl(state.revCase.link)) { name = "沿用「" + state.revCase.client + "」原本的文件夹"; sub = "改好的东西放进同一个文件夹就好"; }
+    else {
+      const client = (picked ? state.revCase.client : $("fCase").value).trim().replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ");
+      const type = rev ? "" : (state.type === OTHER ? ($("fTypeOther").value.trim() || "其他") : (state.type || ""));
+      name = client ? md + " " + client + (type ? " " + type : "") + (rev ? " 改稿" : "") : "填好 Case Name 就会看到文件夹名字";
+      sub = (state.mode === "prog" ? "按「开始记进度」后自动开好" : "提交后自动开好") + "，知道链接的人都能看";
+    }
+    $("lkName").textContent = name; $("autoFolderHelp").textContent = sub;
+    $("lkPreview").classList.toggle("empty", !/^\d/.test(name) && !/^沿用/.test(name));
+  }
+  document.querySelectorAll(".lk-modes [data-lk]").forEach((b) => b.addEventListener("click", () => { setLk(b.dataset.lk); if (state.lk === "own") $("fLink").focus(); }));
+  ["input", "change", "click"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.closest && (e.target.closest("#entryForm") || e.target.id === "dayPick")) requestAnimationFrame(renderLkPreview); }));
   function updateMyDrive() {
     const mo = state.drive[state.date.slice(0, 7)] || {};
     const url = safeUrl((state.me && mo[state.me]) || mo._folder || "");
-    $("myDrive").hidden = !url;
-    if (url) { $("myDrive").href = url; $("myDrive").textContent = "打开 " + (state.me || "我") + " " + state.date.slice(0, 7) + " 的 Drive 文件夹 ↗"; }
+    void url;   // the month folder link is no longer shown: each case gets its own folder
   }
 
   /* ---------- submit ---------- */
@@ -1798,7 +1835,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     if (marketer === null) { setStatus("请从名单选 Marketer。", "bad"); $("fMarketer").focus(); return; }
     if (!marketer && !picked) { setStatus("请填 Marketer。", "bad"); $("fMarketer").focus(); return; }
     if (!picked) $("fMarketer").value = marketer;
-    const link = $("fLink").value.trim();
+    const link = state.lk === "own" ? $("fLink").value.trim() : "";
+    if (state.lk === "own" && !link) { setStatus("请贴现成的链接，或改选「自动开文件夹」。", "bad"); $("fLink").focus(); return; }
     if (link && !safeUrl(link)) { setStatus("链接要用 https:// 开头，整段贴进来。", "bad"); $("fLink").focus(); return; }
     const base = { date: state.date, client: name.slice(0, 80), marketer: marketer.slice(0, 40) };
     let col, doc, ok;
@@ -1833,10 +1871,9 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     // New cases and revisions show up at once and sync in the background; on failure they are taken back out
     // and the form is filled in again. Starting a multi-day case still waits for the server.
     const instant = col === "addCase" || col === "addRev";
-    const form = { fCase: $("fCase").value, fMarketer: $("fMarketer").value, fLink: $("fLink").value, fNote: $("fNote").value, fWhat: $("fWhat").value, fQty: $("fQty").value, fTypeOther: $("fTypeOther").value, fVType: $("fVType").value, fVDur: $("fVDur").value, fContent: $("fContent").value, noLink: $("fNoLink").checked, revCase: state.revCase, mode: state.mode };
+    const form = { lk: state.lk, fCase: $("fCase").value, fMarketer: $("fMarketer").value, fLink: $("fLink").value, fNote: $("fNote").value, fWhat: $("fWhat").value, fQty: $("fQty").value, fTypeOther: $("fTypeOther").value, fVType: $("fVType").value, fVDur: $("fVDur").value, fContent: $("fContent").value, noLink: $("fNoLink").checked, revCase: state.revCase, mode: state.mode };
     const clearForm = () => {
-      $("linkBox").hidden = true;
-      $("fCase").value = ""; $("fLink").value = ""; $("fNote").value = ""; $("fWhat").value = ""; $("fQty").value = 1; $("fTypeOther").value = ""; $("fNoLink").checked = false; $("fVType").value = ""; $("fVDur").value = ""; $("fContent").value = "";
+      $("fCase").value = ""; $("fLink").value = ""; $("fNote").value = ""; setTimeout(() => setLk("auto"), 0); $("fWhat").value = ""; $("fQty").value = 1; $("fTypeOther").value = ""; $("fNoLink").checked = false; $("fVType").value = ""; $("fVDur").value = ""; $("fContent").value = "";
       if (!doc.videoId && doc.type === "AI Video") state.vd.data = {};   // the server may have linked a job by client + designer
       if (doc.videoId) { const v = (state.vd.open || []).find((x) => x.id === doc.videoId); if (v) { v.status = col === "addCase" ? "done" : "progress"; if (v.status === "done") state.vd.open = state.vd.open.filter((x) => x !== v); } $("fVideo").value = ""; renderVidPick(); state.vd.data = {}; }
       if (col === "addRev") { state.revCase = null; $("revSearch").value = ""; renderRevList(); }
@@ -1864,7 +1901,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
         if (form.mode === "rev") setMode("rev");
         ["fCase", "fMarketer", "fLink", "fNote", "fWhat", "fQty", "fTypeOther", "fVType", "fVDur", "fContent"].forEach((k) => { $(k).value = form[k]; });
         $("fNoLink").checked = form.noLink; state.revCase = form.revCase; renderRevList(); checkDup();
-        if (form.fLink || form.noLink) $("linkBox").hidden = false;
+        setLk(form.lk || "auto");
         const em = errMsg(err);
         setStatus(/再按一次/.test(em) ? "没存到，内容已经放回表格，请再按一次提交。" : "没存到：" + em + " 内容已经放回表格。", "bad");
       } else setStatus(errMsg(err), "bad");
