@@ -1478,18 +1478,10 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     return c;
   }
   // Case Name suggestions: every client name the team has used (Clients sheet + cases and revisions loaded so far).
-  // Each Design Type gets its own soft colour on the little tags, so a day's work can be read at a glance.
-  function typeColor(t) {
-    const k = String(t || "").trim().toLowerCase();
-    const C = {
-      "单图": ["#FFF1BF", "#6B5200"], "单图 language": ["#FFE2C2", "#8A4300"], "多图": ["#DDEBFF", "#1F5AA0"],
-      "ab test": ["#ECE4FF", "#5A3DAE"], "ai video": ["#FFDDDD", "#AE2424"], "video editing": ["#FFE0F0", "#9C2C66"],
-      "full website": ["#D9F3E5", "#1C6E45"], "landing page": ["#D6F0F3", "#13626E"],
-    };
-    if (C[k]) return C[k];
-    if (/video/.test(k)) return C["ai video"];
-    if (/web|page/.test(k)) return C["full website"];
-    return ["#EEEDE8", "#666359"];
+  // Each Design Type's tag uses the same colour as that type in the 本月统计 charts (typeColor), as a soft fill with dark text.
+  function tagColor(t) {
+    const c = typeColor(t);
+    return ["color-mix(in srgb, " + c + " 20%, #fff)", "color-mix(in srgb, " + c + " 72%, #000)"];
   }
   function fillCaseList() {
     const dl = $("fCaseList"); if (!dl) return;
@@ -2188,7 +2180,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   function itemLi(x, isRev) {
     const li = el("li", { class: isRev ? "r" : "" });
     const tg = el("span", { class: "tag" }, isRev ? "改稿" : (x.type || OTHER) + (qtyOf(x) > 1 ? " ×" + qtyOf(x) : ""));
-    if (!isRev) { const [bg, fg] = typeColor(x.type); tg.style.background = bg; tg.style.color = fg; }
+    if (!isRev) { const [bg, fg] = tagColor(x.type); tg.style.background = bg; tg.style.color = fg; }
     li.appendChild(tg);
     const txt = el("span", { class: "txt" });
     const u = safeUrl(x.link);
