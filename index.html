@@ -3797,9 +3797,9 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   const vdBase = (k) => k.endsWith(VD_EK) ? k.slice(0, -VD_EK.length) : k;
   // w = a week's Monday: people whose quota ended before it (quota.off) are left out; no w = as of this week.
   function vdTeam(w) {
-    const q = state.vd.quota || { def: {}, weeks: {} }, off = q.off || {}, at = w || today();
+    const q = state.vd.quota || { def: {}, weeks: {} }, off = q.off || {}, on = q.on || {}, at = w || today();
     const names = [];
-    [q.def].concat(Object.values(q.weeks)).forEach((o) => Object.keys(o).forEach((k) => { const n = vdBase(k); if (n !== "__edit__" && !names.includes(n) && !(off[n] && at >= off[n])) names.push(n); }));
+    [q.def].concat(Object.values(q.weeks)).forEach((o) => Object.keys(o).forEach((k) => { const n = vdBase(k); if (n !== "__edit__" && !names.includes(n) && !(off[n] && at >= off[n]) && !(on[n] && w && w < on[n])) names.push(n); }));
     return names.sort((a, b) => state.designers.indexOf(a) - state.designers.indexOf(b));
   }
   function quotaOf(w, n, kind) {
