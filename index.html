@@ -3795,10 +3795,11 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   // Each person has two weekly quotas: AI Video under their name, Video Editing under "Name::edit". Defaults: 2 and 1.
   const VD_EK = "::edit", VD_DEF = { ai: 2, edit: 1 };
   const vdBase = (k) => k.endsWith(VD_EK) ? k.slice(0, -VD_EK.length) : k;
-  function vdTeam() {
-    const q = state.vd.quota || { def: {}, weeks: {} };
+  // w = a week's Monday: people whose quota ended before it (quota.off) are left out; no w = as of this week.
+  function vdTeam(w) {
+    const q = state.vd.quota || { def: {}, weeks: {} }, off = q.off || {}, at = w || today();
     const names = [];
-    [q.def].concat(Object.values(q.weeks)).forEach((o) => Object.keys(o).forEach((k) => { const n = vdBase(k); if (n !== "__edit__" && !names.includes(n)) names.push(n); }));
+    [q.def].concat(Object.values(q.weeks)).forEach((o) => Object.keys(o).forEach((k) => { const n = vdBase(k); if (n !== "__edit__" && !names.includes(n) && !(off[n] && at >= off[n])) names.push(n); }));
     return names.sort((a, b) => state.designers.indexOf(a) - state.designers.indexOf(b));
   }
   function quotaOf(w, n, kind) {
@@ -3831,7 +3832,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const sun = addDays(w, 6), md = (d) => Number(d.slice(8, 10)) + "/" + Number(d.slice(5, 7));
     const mw = vdMonthWeeks(state.vd.month), wn = mw.indexOf(w) >= 0 ? mw.indexOf(w) + 1 : mw.filter((x) => x < w).length + 1;
     wrap.appendChild(vdWeekTitle(w, "Week " + wn, "(" + md(w) + " - " + md(sun) + ")", nShown));
-    const team = vdTeam(), K = { ai: { used: {}, none: 0, n: 0 }, edit: { used: {}, none: 0, n: 0 } };
+    const team = vdTeam(w), K = { ai: { used: {}, none: 0, n: 0 }, edit: { used: {}, none: 0, n: 0 } };
     weekRows.forEach((v) => {
       const k = K[vdIsEdit(v) ? "edit" : "ai"]; k.n++;
       const ns = vdNames(v.designer); if (!ns.length) k.none++;
@@ -3895,7 +3896,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const box = el("div", { class: "vd-qbox" });
     box.appendChild(el("span", { class: "help" }, "这周每人接几支（空白 = 用每周默认）"));
     const q = state.vd.quota || { def: {}, weeks: {} };
-    vdTeam().forEach((n) => box.appendChild(vdQuotaInputs(n, w, q)));
+    vdTeam(w).forEach((n) => box.appendChild(vdQuotaInputs(n, w, q)));
     td.appendChild(box);
     return tr;
   }
