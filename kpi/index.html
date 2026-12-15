@@ -592,9 +592,10 @@ function itemHTML(mode,it,d,lock,ctx){if(isNum(it))return numHTML(mode,it,d,lock
   const id=it[0],v=val(d.s,id),nt=d.n[id]||'',tgt=ctx?.target||0;let top='',bot='';
   if(mode==='self'&&it[4]){const m=MET[it[4]],mv=d.m[it[4]]??'';const sg=suggest(it[4],mv,tgt);
     top=`<div class="metric"><span>${m[0]}</span><input id="m-${id}" data-m="${it[4]}" inputmode="decimal" value="${esc(mv)}" ${lock?'disabled':''} aria-label="${m[0]}"><span>${m[1]}${it[4]==='out'?(tgt?` · 目标 ${tgt} 件/月`:' · 目标未设定'):''}</span><span class="sug" data-sg="${it[4]}">${sg!=null?`参考：${sg} 分`:''}</span></div>`}
-  if(ctx?.cmp){const c=ctx.cmp.map(([nm,dd])=>{const vv=val(dd?.s,id);return`<span class="chip">${nm} <b>${vv??'–'}</b></span>`}).join('');
+  if(ctx?.cmp){/* 只显示已提交的分数，没交的不显示（不要出现「自评 –」） */
+    const c=ctx.cmp.map(([nm,dd])=>{const vv=val(dd?.s,id);return vv==null?'':`<span class="chip">${nm} <b>${vv} 分</b></span>`}).join('');
     const said=ctx.cmp.map(([nm,dd])=>dd?.n?.[id]?`<b>${nm}：</b>${esc(dd.n[id])}`:'').filter(Boolean).join('　');
-    bot=said?`<p class="said">${said}</p>`:''}
+    bot=(c?`<div class="cmp">${c}</div>`:'')+(said?`<p class="said">${said}</p>`:'')}
   const showN=needOf(v)||!!nt.trim();
   return`<div class="item${v!=null?' done':''}" data-i="${id}"><div class="qt"><b>${esc(it[1])}</b><span class="en">${esc(it[2])}</span><p>${esc(it[3])}</p></div>${rubHTML(ctx?.role,id)}${top}`+
    `<div class="rate" role="radiogroup" aria-label="${esc(it[1])}"><span class="end lo" aria-hidden="true">未达标</span>${D.map((dd,n)=>`<button type="button" class="${n<=4?'k-lo':n<=6?'k-md':'k-hi'}" style="--d:${dd}px" data-r="${n}" aria-pressed="${v===n}" aria-label="${n} 分 ${lab(n)}" title="${n} 分 · ${lab(n)}" ${lock?'disabled':''}><i></i><small>${n}</small></button>`).join('')}<span class="end hi" aria-hidden="true">卓越</span></div>`+
