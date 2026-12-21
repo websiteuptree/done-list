@@ -3575,7 +3575,8 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       vdPop(c6, (pop) => {
         pop.appendChild(el("div", { class: "help" }, state.vd.notify ? "选谁做（新选的人会收到 email）" : "选谁做"));
         const chips = el("div", { class: "chips" }); pop.appendChild(chips);
-        const draw = () => { chips.textContent = ""; state.designers.forEach((n) => {
+        const opts = vdPickable(picked);
+        const draw = () => { chips.textContent = ""; opts.forEach((n) => {
           const b = el("button", { type: "button", class: "chip small", "aria-pressed": String(picked.includes(n)) });
           b.appendChild(fillAvatar(el("span", { class: "avatar xs" }), n)); b.appendChild(document.createTextNode(n));
           b.addEventListener("click", () => { picked = picked.includes(n) ? picked.filter((x) => x !== n) : picked.concat(n); draw(); });
@@ -3700,9 +3701,10 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     let picked = vdNames(v.designer).map((n) => state.designers.find((d) => norm(d) === norm(n)) || n);
     const dl = el("div", { class: "vd-des" }); dl.appendChild(el("span", { class: "lbl2" }, state.vd.notify ? "Designer（选了就会 email 通知他）" : "Designer"));
     const chips = el("div", { class: "chips" }); dl.appendChild(chips);
+    const opts = vdPickable(picked);
     const drawChips = () => {
       chips.textContent = "";
-      state.designers.forEach((n) => {
+      opts.forEach((n) => {
         const b = el("button", { type: "button", class: "chip small", "aria-pressed": String(picked.includes(n)) });
         b.appendChild(fillAvatar(el("span", { class: "avatar xs" }), n)); b.appendChild(document.createTextNode(n));
         b.addEventListener("click", () => { picked = picked.includes(n) ? picked.filter((x) => x !== n) : picked.concat(n); drawChips(); });
@@ -3801,6 +3803,12 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const names = [];
     [q.def].concat(Object.values(q.weeks)).forEach((o) => Object.keys(o).forEach((k) => { const n = vdBase(k); if (n !== "__edit__" && !names.includes(n) && !(off[n] && at >= off[n]) && !(on[n] && w && w < on[n])) names.push(n); }));
     return names.sort((a, b) => state.designers.indexOf(a) - state.designers.indexOf(b));
+  }
+  // Who can be picked on a job: this week's slot team, plus anyone the job already has (old jobs keep their people).
+  function vdPickable(picked) {
+    const team = vdTeam();
+    const base = team.length ? team : state.designers.filter((n) => !isGone(n, today()));
+    return base.concat(picked.filter((n) => !base.includes(n)));
   }
   function quotaOf(w, n, kind) {
     const q = state.vd.quota || { def: {}, weeks: {} }, k = kind === "edit" ? n + VD_EK : n, o = q.weeks[w] || {};
