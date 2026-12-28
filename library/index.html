@@ -206,9 +206,9 @@ body.wait main{display:none}.src{font-size:14px;margin:0;padding:10px;text-align
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const D={topic:'题目',hook:'Hook',host:'',scene:'配图',base:'底色'},TG=Object.keys(D),ED=['designer','made',...TG,'note'];
 const RT={Messages:'讯息',Leads:'名单',Engagements:'互动',Purchases:'单','Profile Visits':'主页浏览',Reach:'触及',ThruPlays:'看完影片','Link Clicks':'点击'};
-const SRC={file:'跟设计原档是同一张图',task:'图上的标题跟 Task List 一样',twin:'跟另一张有记录的广告是同一张图',dash:'Dashboard 填的','dash+file':'Dashboard 填的，也对到设计原档','dash+task':'Dashboard 填的，日期来自 Task List','dash+twin':'Dashboard 填的，日期来自同一张图的记录',you:'在这里手动填的'};
+const SRC={file:'跟设计原档是同一张图',task:'图上的标题跟 Task List 一样',twin:'跟另一张有记录的广告是同一张图',dash:'Dashboard 填的','dash+file':'Dashboard 填的，也对到设计原档','dash+task':'Dashboard 填的，日期来自 Task List','dash+twin':'Dashboard 填的，日期来自同一张图的记录',report:'跟 Designer Report 里的作品是同一张图','dash+report':'Dashboard 填的，日期来自 Designer Report',out:'跟外包 Claim 截图里的作品是同一张图','dash+out':'Dashboard 填的，月份来自外包 Claim 截图',like:'跟一张有记录的作品是同一个设计，只改了字、照片或尺寸',you:'在这里手动填的'};
 const NONE='没有记录',PAGE=48;
-const rm=n=>'RM'+(n<10?n.toFixed(2):Math.round(n).toLocaleString('en')),sum=(a,k)=>a.reduce((s,x)=>s+x[k],0),cpa=a=>a.buy?a.spend/a.buy:Infinity,day=d=>d?d.replace(/-/g,'/'):'',md=d=>d.slice(5).replace('-','/');
+const rm=n=>'RM'+(n<10?n.toFixed(2):Math.round(n).toLocaleString('en')),sum=(a,k)=>a.reduce((s,x)=>s+x[k],0),cpa=a=>a.buy?a.spend/a.buy:Infinity,day=d=>!d?'':d.length<8?`${d.slice(0,4)} 年 ${+d.slice(5)} 月`:d.replace(/-/g,'/'),md=d=>d.length<8?+d.slice(5)+' 月':d.slice(5).replace('-','/');
 const cost=a=>a.buy?rm(cpa(a)):'0 '+RT[a.rt],per=a=>a.buy?' / '+RT[a.rt]:'';
 let META={},NO='',raw=[],A=[],Z=[],edits={},base={},avg=0,dim='topic',ser='',cur=null,col=null,busy=false,shown=PAGE,list=[],was='';
 const S={q:'',c:'',ds:'',st:'',made:'',date:'',ind:'',sort:'best',topic:'',hook:'',host:'',scene:'',base:''};
@@ -311,7 +311,7 @@ function open(k,draft){
   const im=$('d-pic').querySelector('img');if(im)load(im);
   $('d-name').textContent=a.name;$('d-c').textContent=a.c+(a.ind?'，'+a.ind:'');
   const when=a.made?(a.done&&a.done!==a.made?`${day(a.made)} 开始做，${day(a.done)} 完成`:`${day(a.made)} 做`):'几时做：没有记录';
-  $('d-made').innerHTML=`<span class="meta">设计师</span><b>${esc(a.ds||(a.src==='ai'?'AI（没写人名）':NONE))}</b><span>${esc(when)}</span><p class="meta">${esc([SRC[a.src]&&'资料来源：'+(a.alt?SRC.file:SRC[a.src])+(a.hand&&a.src!=='you'?'，日期是手动填的':''),a.alt&&'但 dashboard 填的是 '+a.alt,a.title&&'案件：'+a.title,a.mk&&'Marketer：'+a.mk].filter(Boolean).join('。'))}</p>`;
+  $('d-made').innerHTML=`<span class="meta">设计师</span><b>${esc(a.ds||(a.src==='ai'?'AI（没写人名）':NONE))}</b><span>${esc(when)}</span><p class="meta">${esc([SRC[a.src]&&'资料来源：'+(a.alt?SRC[a.src.slice(5)]||SRC.file:SRC[a.src])+(a.hand&&a.src!=='you'?'，日期是手动填的':''),a.alt&&'但 dashboard 填的是 '+a.alt,a.title&&'案件：'+a.title,a.mk&&'Marketer：'+a.mk].filter(Boolean).join('。'))}</p>`;
   $('d-st').innerHTML=[['成绩',a.s[0]],['每个结果',cost(a)+per(a)],['同客户平均',m&&m!==Infinity?rm(m)+' / '+RT[a.rt]:'没得比'],['结果',a.buy.toLocaleString('en')+' '+RT[a.rt]],['花费',rm(a.spend)],['展示',a.impr.toLocaleString('en')],['CTR',a.ctr.toFixed(2)+'%'],['CTR 比同行',a.vs==null?'没有资料':(a.vs>0?'高 ':a.vs<0?'低 ':'')+Math.abs(a.vs)+'%'],['用在几个广告',a.ads+' 个'],['上架',day(a.date)],['跑了',a.days+' 天'],['类型',/Video/.test(a.type)?'AI 影片':/Post/.test(a.type)?'图片帖文':'图片']].map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('');
   $('tags').hidden=!a.pair;for(const f of ED)$('e-'+f).value=(draft?draft[f]:f==='designer'?a.ds:a[f])??'';
   was=draft?'':JSON.stringify(val());$('msg').textContent=col?'':'现在连不上储存，改了不会保留。';lock();
