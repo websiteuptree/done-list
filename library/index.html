@@ -104,7 +104,7 @@ body.wait main{display:none}.src{font-size:14px;margin:0;padding:10px;text-align
 <div class="shell">
 <aside class="side" aria-label="页面">
   <div class="brand"><img src="logo.png" alt="UPT"><h1>爆款素材库</h1></div>
-  <nav><a href="#gallery"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L6 20"/></svg><span>图库</span></a><a href="#clients"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>客户</span></a><a href="#designers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>设计师</span></a><a href="#compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>做法比较</span></a><a href="#about"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>说明</span></a></nav>
+  <nav><a href="#gallery"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L6 20"/></svg><span>图库</span></a><a href="#clients"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>客户</span></a><a href="#designers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>设计师／剪辑师</span></a><a href="#compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>做法比较</span></a><a href="#about"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>说明</span></a></nav>
 </aside>
 <div>
 <header>
@@ -123,12 +123,12 @@ body.wait main{display:none}.src{font-size:14px;margin:0;padding:10px;text-align
   <div class="tools">
     <label for="q">搜寻<input id="q" type="search" placeholder="广告名、客户、案件、备注"></label>
     <label for="f-c">客户<select id="f-c"></select></label>
-    <label for="f-ds">设计师<select id="f-ds"></select></label>
+    <label for="f-ds">设计师／剪辑师<select id="f-ds"></select></label>
     <label for="f-st">成绩<select id="f-st"></select></label>
     <label for="f-made">几时做<select id="f-made"></select></label>
     <label for="f-date">几时上架<select id="f-date"></select></label>
     <label for="f-ind">行业<select id="f-ind"></select></label>
-    <label for="sort">排序<select id="sort"><option value="best">成绩最好</option><option value="made">最近做的</option><option value="date">最近上架</option><option value="spend">花费最多</option><option value="ctr">CTR 最高</option></select></label>
+    <label for="sort">排序<select id="sort"><option value="best">成绩最好</option><option value="made">最近做的</option><option value="date">最近上架</option><option value="spend">花费最多</option><option value="ctr">CTR 最高</option><option value="hk">Hook 最高（影片）</option><option value="hd">Hold 最高（影片）</option></select></label>
   </div>
   <div class="row"><button id="clear">清除筛选</button><span id="count" aria-live="polite"></span></div>
   <div class="panel" id="panel" hidden></div>
@@ -141,13 +141,13 @@ body.wait main{display:none}.src{font-size:14px;margin:0;padding:10px;text-align
 <section data-v="clients" hidden>
   <h2>每个客户的素材</h2>
   <p>按花费排。按客户名字，就看到他的全部素材。平均成本只算这个客户最主要的那种结果。</p>
-  <table><thead><tr><th>客户</th><th>素材</th><th>花费</th><th>平均成本</th><th class="x">好的素材</th><th class="x">知道设计师</th></tr></thead><tbody id="t-c"></tbody></table>
+  <table><thead><tr><th>客户</th><th>素材</th><th>花费</th><th>平均成本</th><th class="x">好的素材</th><th class="x">知道谁做</th></tr></thead><tbody id="t-c"></tbody></table>
 </section>
 
 <section data-v="designers" hidden>
-  <h2>每位设计师的素材</h2>
+  <h2>每位设计师和剪辑师的素材</h2>
   <p>只算有记录的素材，所以数量不等于实际做了多少。成绩也受受众、预算和客户影响，不适合直接拿来评个人表现。</p>
-  <table><thead><tr><th>设计师</th><th>素材</th><th>客户</th><th>好</th><th>普通</th><th>偏贵</th><th class="x">数据还不够</th></tr></thead><tbody id="t-d"></tbody></table>
+  <table><thead><tr><th>名字</th><th>素材</th><th>客户</th><th>好</th><th>普通</th><th>偏贵</th><th class="x">数据还不够</th></tr></thead><tbody id="t-d"></tbody></table>
 </section>
 
 <section data-v="compare" hidden>
@@ -178,14 +178,14 @@ body.wait main{display:none}.src{font-size:14px;margin:0;padding:10px;text-align
 </div>
 
 <dialog id="dlg" aria-labelledby="d-name">
-  <div class="top"><button id="prev">上一张</button><button id="next">下一张</button><button id="close">关闭</button></div>
+  <div class="top"><button id="prev">上一个</button><button id="next">下一个</button><button id="close">关闭</button></div>
   <div class="dl">
   <div class="pic" id="d-pic"></div>
   <div><h3 id="d-name"></h3><p class="meta" id="d-c"></p>
     <div class="made box" id="d-made"></div>
     <dl class="box" id="d-st"></dl>
     <form class="box" id="frm">
-    <label for="e-designer">设计师<input id="e-designer" list="l-designer" autocomplete="off" placeholder="还没填"></label>
+    <label for="e-designer"><span id="l-who"></span><input id="e-designer" list="l-designer" autocomplete="off" placeholder="还没填"></label>
     <label for="e-made">制作日期<input id="e-made" type="date"></label>
     <div id="tags">
     <label for="e-topic">题目<input id="e-topic" list="l-topic" autocomplete="off"></label>
@@ -206,7 +206,8 @@ body.wait main{display:none}.src{font-size:14px;margin:0;padding:10px;text-align
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const D={topic:'题目',hook:'Hook',host:'',scene:'配图',base:'底色'},TG=Object.keys(D),ED=['designer','made',...TG,'note'];
-const RT={Messages:'讯息',Leads:'名单',Engagements:'互动',Purchases:'单','Profile Visits':'主页浏览',Reach:'触及',ThruPlays:'看完影片','Link Clicks':'点击'};
+const RT={Messages:'讯息',Leads:'名单',Engagements:'互动',Purchases:'单','Profile Visits':'主页浏览',Reach:'触及',ThruPlays:'看完影片','Link Clicks':'点击',Registrations:'报名','LP Views':'落地页浏览','Page Likes':'专页赞',Conversions:'转换','Web Leads':'网站名单'};
+const TY={'Video Editing':'影片剪辑','Video Shooting':'影片拍摄','Video Shooting Post':'拍摄后剪辑','Ai Enhance Editing':'AI 加强剪辑','Video FREE Editing':'免费剪辑',Video:'影片'},role=a=>a.fb&&a.v?'剪辑师':'设计师',pct=n=>n==null?'没有资料':n.toFixed(1)+'%';
 const SRC={file:'跟设计原档是同一张图',task:'图上的标题跟 Task List 一样',twin:'跟另一张有记录的广告是同一张图',dash:'Dashboard 填的','dash+file':'Dashboard 填的，也对到设计原档','dash+task':'Dashboard 填的，日期来自 Task List','dash+twin':'Dashboard 填的，日期来自同一张图的记录',report:'跟 Designer Report 里的作品是同一张图','dash+report':'Dashboard 填的，日期来自 Designer Report',out:'跟外包 Claim 截图里的作品是同一张图','dash+out':'Dashboard 填的，月份来自外包 Claim 截图',like:'跟一张有记录的作品是同一个设计，只改了字、照片或尺寸',you:'在这里手动填的'};
 const NONE='没有记录',PAGE=48;
 const rm=n=>'RM'+(n<10?n.toFixed(2):Math.round(n).toLocaleString('en')),sum=(a,k)=>a.reduce((s,x)=>s+x[k],0),cpa=a=>a.buy?a.spend/a.buy:Infinity,day=d=>!d?'':d.length<8?`${d.slice(0,4)} 年 ${+d.slice(5)} 月`:d.replace(/-/g,'/'),md=d=>d.length<8?+d.slice(5)+' 月':d.slice(5).replace('-','/');
@@ -214,7 +215,7 @@ const cost=a=>a.buy?rm(cpa(a)):'0 '+RT[a.rt],per=a=>a.buy?' / '+RT[a.rt]:'';
 let META={},NO='',raw=[],A=[],Z=[],edits={},base={},avg=0,dim='topic',ser='',cur=null,col=null,busy=false,shown=PAGE,list=[],was='';
 const S={kind:'',q:'',c:'',ds:'',st:'',made:'',date:'',ind:'',sort:'best',topic:'',hook:'',host:'',scene:'',base:''};
 const group=(l,f)=>{const g={};for(const a of l)(g[typeof f==='string'?a[f]:f(a)]??=[]).push(a);return g};
-const gk=a=>a.c+'|'+a.rt;
+const gk=a=>a.c+'|'+a.rt+(a.v?'|v':'');   // pictures are compared with pictures, videos with videos
 function stat(a){const m=base[gk(a)];
   if(m==null)return['没得比','n'];if(m===Infinity||a.spend<100)return['数据不足','n'];
   return a.buy>=5&&cpa(a)<=m*.8?['好','g']:a.spend>=m*3&&cpa(a)>=m*1.5?['偏贵','b']:a.buy<5&&a.spend<m*3?['数据不足','n']:['普通','n']}
@@ -232,31 +233,31 @@ const url=(g,w,n)=>n?`https://drive.google.com/thumbnail?id=${encodeURIComponent
 const load=im=>{const[g,w]=im.dataset.p.split('|');let n=0;im.onerror=()=>{if(!n++)im.src=url(g,w,1);else im.replaceWith(Object.assign(document.createElement('i'),{textContent:'图片载入不到，请到 Google Drive 看原图。'}))};im.src=url(g,w)};
 const io=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);load(e.target)}}),{rootMargin:'500px'});
 const watch=()=>document.querySelectorAll('img[data-p]:not([src]):not([data-w])').forEach(i=>{i.dataset.w=1;io.observe(i)});
-const pic=a=>a.lock?'<span class="pic"><i>这张图要登入 Google 才看得到</i></span>':`<span class="pic"><img data-p="${esc(a.g||a.k)}|480" referrerpolicy="no-referrer" alt="${esc(a.c+'：'+a.name)}">${a.v?'<em>影片</em>':''}</span>`;
+const pic=a=>a.lock?'<span class="pic"><i>封面要登入 Google 才看得到</i></span>':`<span class="pic"><img data-p="${esc(a.g||a.k)}|480" referrerpolicy="no-referrer" alt="${esc(a.c+'：'+a.name)}">${a.v?'<em>影片</em>':''}</span>`;
 
 function head(){
   const n=A.filter(a=>a.ds).length,m=A.filter(a=>a.made).length,C=new Set(A.map(a=>a.c)).size;
   $('find').textContent=`${A.length} 个广告素材，\n${n} 个知道是谁做的`;
-  $('findp').textContent=`其中 ${m} 个也查到几时做。其他 ${A.length-n} 个没有设计师记录，打开素材就能自己补上。`;
+  $('findp').textContent=`其中 ${m} 个也查到几时做。其他 ${A.length-n} 个没有记录，打开素材就能自己补上。`;
   const seen=new Set(),H=[...A].filter(a=>a.s[0]==='好'&&a.ds&&!a.lock&&a.spend>=300).sort((a,b)=>cpa(a)/base[gk(a)]-cpa(b)/base[gk(b)]).filter(a=>!seen.has(a.c)&&seen.add(a.c)).slice(0,4);
   $('hero').innerHTML=H.map(a=>`<button class="card" data-k="${esc(a.k)}">${pic(a)}<b>${esc(a.ds)}</b><span>比同客户便宜 ${Math.round((1-cpa(a)/base[gk(a)])*100)}%</span></button>`).join('');
-  $('nums').innerHTML=[[A.length,'素材'],[C,'客户'],[new Set(A.map(a=>a.ds).filter(Boolean)).size,'设计师'],[rm(sum(A,'spend')),'总花费']].map(x=>`<div><b>${esc(x[0])}</b><span>${x[1]}</span></div>`).join('');
+  $('nums').innerHTML=[[A.length,'素材'],[C,'客户'],[new Set(A.map(a=>a.ds).filter(Boolean)).size,'设计师和剪辑师'],[rm(sum(A,'spend')),'总花费']].map(x=>`<div><b>${esc(x[0])}</b><span>${x[1]}</span></div>`).join('');
 }
 function opts(){
   const f=(id,l,t)=>{const k=id.slice(2);$(id).innerHTML=`<option value="">${t}</option>`+l.map(([v,n,x])=>`<option value="${esc(v)}">${esc(x||v)}（${n}）</option>`).join('');$(id).value=S[k];if($(id).value!==S[k]){S[k]='';$(id).value=''}};
   const cnt=(fn,by)=>Object.entries(group(A,fn)).map(([v,l])=>[v,l.length]).sort(by||((a,b)=>b[1]-a[1])),last=l=>[...l.filter(x=>x[0]!==NONE),...l.filter(x=>x[0]===NONE)],mon=l=>last(l.sort((a,b)=>b[0].localeCompare(a[0]))).map(([v,n])=>[v,n,v===NONE?v:v.slice(0,4)+' 年 '+(+v.slice(5))+' 月']);
-  f('f-c',cnt('c'),'全部客户');f('f-ds',last(cnt(a=>a.ds||NONE)),'全部设计师');
+  f('f-c',cnt('c'),'全部客户');f('f-ds',last(cnt(a=>a.ds||NONE)),'全部名字');
   f('f-st',['好','普通','偏贵','数据不足','没得比'].map(s=>[s,A.filter(a=>a.s[0]===s).length]),'全部成绩');
   f('f-made',mon(cnt(a=>a.made?a.made.slice(0,7):NONE)),'全部月份');f('f-date',mon(cnt(a=>a.date.slice(0,7))),'全部月份');
   f('f-ind',cnt(a=>a.ind||'没填行业'),'全部行业');
   $('lists').innerHTML=['designer',...TG].map(k=>`<datalist id="l-${k}">${[...new Set(A.map(a=>a[k==='designer'?'ds':k]).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('');
 }
-const card=a=>`<button class="card" data-k="${esc(a.k)}">${pic(a)}<span class="big">${cost(a)}<small>${per(a)}</small> <span class="st ${a.s[1]}">${a.s[0]}</span></span><span class="who ${a.ds?'':'n'}">${esc(a.ds||'设计师没有记录')}${a.made?'，'+md(a.made)+' 做':''}</span><span class="meta">${esc(a.c)}</span><span class="meta">${esc(a.name)}</span><span class="meta">${md(a.date)} 上架，花费 ${rm(a.spend)}</span></button>`;
+const card=a=>`<button class="card" data-k="${esc(a.k)}">${pic(a)}<span class="big">${cost(a)}<small>${per(a)}</small> <span class="st ${a.s[1]}">${a.s[0]}</span></span><span class="who ${a.ds?'':'n'}">${esc(a.ds||role(a)+'没有记录')}${a.made?'，'+md(a.made)+' 做':''}</span><span class="meta">${esc(a.c)}</span><span class="meta">${esc(a.name)}</span><span class="meta">${md(a.date)} 上架，花费 ${rm(a.spend)}</span>${a.hk==null?'':`<span class="meta">Hook ${pct(a.hk)}，Hold ${pct(a.hd)}</span>`}</button>`;
 function grid(){
   const q=S.q.trim().toLowerCase(),tag=TG.filter(k=>S[k]);
   const kin=A.filter(a=>!a.v).length;$('kinds').innerHTML=[['','全部',A.length],['i','图片',kin],['v','影片',A.length-kin]].map(([k,t,n])=>`<button data-kind="${k}" aria-pressed="${k===S.kind}">${t} ${n}</button>`).join('');
   list=A.filter(a=>(!S.kind||(S.kind==='v')===!!a.v)&&(!S.c||a.c===S.c)&&(!S.ds||(a.ds||NONE)===S.ds)&&(!S.st||a.s[0]===S.st)&&(!S.made||(a.made?a.made.slice(0,7):NONE)===S.made)&&(!S.date||a.date.startsWith(S.date))&&(!S.ind||(a.ind||'没填行业')===S.ind)&&tag.every(k=>a[k]===S[k])&&(!ser||(a.pair&&a.name.startsWith(ser)))&&(!q||[a.name,a.c,a.ds,a.title,a.mk,a.note,...TG.map(k=>a[k])].join(' ').toLowerCase().includes(q)));
-  const rank={'好':0,'普通':1,'偏贵':2,'数据不足':3,'没得比':4},rel=a=>{const m=base[gk(a)];return m&&m!==Infinity?Math.min(99,cpa(a)/m):99},by={best:(a,b)=>rank[a.s[0]]-rank[b.s[0]]||rel(a)-rel(b),made:(a,b)=>(b.made||'').localeCompare(a.made||''),date:(a,b)=>b.date.localeCompare(a.date),spend:(a,b)=>b.spend-a.spend,ctr:(a,b)=>b.ctr-a.ctr}[S.sort];
+  const rank={'好':0,'普通':1,'偏贵':2,'数据不足':3,'没得比':4},vr=(a,k)=>a[k]==null?-200:a.impr<1000?a[k]-100:a[k],rel=a=>{const m=base[gk(a)];return m&&m!==Infinity?Math.min(99,cpa(a)/m):99},by={best:(a,b)=>rank[a.s[0]]-rank[b.s[0]]||rel(a)-rel(b),made:(a,b)=>(b.made||'').localeCompare(a.made||''),date:(a,b)=>b.date.localeCompare(a.date),spend:(a,b)=>b.spend-a.spend,ctr:(a,b)=>b.ctr-a.ctr,hk:(a,b)=>vr(b,'hk')-vr(a,'hk'),hd:(a,b)=>vr(b,'hd')-vr(a,'hd')}[S.sort];
   list.sort((a,b)=>by(a,b)||b.spend-a.spend||a.k.localeCompare(b.k));
   const ex=[...tag.map(k=>D[k]+'：'+S[k]),ser&&'系列：'+ser].filter(Boolean);
   $('count').textContent=list.length?`${list.length} 个素材，花费 ${rm(sum(list,'spend'))}${ex.length?'。'+ex.join('，'):''}`:'没有符合的素材，请清除筛选再试。';
@@ -266,7 +267,7 @@ function grid(){
 function main(l){const g=Object.entries(group(l,'rt')).sort((a,b)=>sum(b[1],'spend')-sum(a[1],'spend'))[0],n=sum(g[1],'buy');return n?rm(sum(g[1],'spend')/n)+' / '+RT[g[0]]:'0 '+RT[g[0]]}
 function panel(){
   $('panel').hidden=!S.c;if(!S.c)return;const l=A.filter(a=>a.c===S.c),ds=Object.entries(group(l.filter(a=>a.ds),'ds')).sort((a,b)=>b[1].length-a[1].length);
-  $('panel').innerHTML=`<h3>${esc(S.c)}</h3><ul><li>${l.length} 个素材，花费 ${rm(sum(l,'spend'))}</li>${Object.entries(group(l,'rt')).map(([k,x])=>{const n=sum(x,'buy');return `<li>${x.length} 张跑${RT[k]==='单'?'成交':RT[k]}：平均 ${n?rm(sum(x,'spend')/n)+' / '+RT[k]:'还没有结果'}</li>`}).join('')}<li>设计师：${ds.length?ds.map(([k,x])=>esc(k)+' '+x.length+' 张').join('，'):'全部没有记录'}</li></ul>${l[0].pair?'<div class="row"><button data-go="compare">看这个客户的做法比较</button></div>':''}`;
+  $('panel').innerHTML=`<h3>${esc(S.c)}</h3><ul><li>${l.length} 个素材，花费 ${rm(sum(l,'spend'))}</li>${Object.entries(group(l,a=>(a.v?'影片|':'图片|')+a.rt)).map(([g,x])=>{const n=sum(x,'buy'),[t,k]=g.split('|');return `<li>${x.length} 个${t}跑${RT[k]==='单'?'成交':RT[k]}：平均 ${n?rm(sum(x,'spend')/n)+' / '+RT[k]:'还没有结果'}</li>`}).join('')}<li>谁做的：${ds.length?ds.map(([k,x])=>esc(k)+' '+x.length+' 个').join('，'):'全部没有记录'}</li></ul>${l[0].pair?'<div class="row"><button data-go="compare">看这个客户的做法比较</button></div>':''}`;
 }
 function tables(){
   $('t-c').innerHTML=Object.entries(group(A,'c')).sort((a,b)=>sum(b[1],'spend')-sum(a[1],'spend')).map(([c,l])=>`<tr><td><button data-c="${esc(c)}">${esc(c)}</button></td><td>${l.length}</td><td>${rm(sum(l,'spend'))}</td><td>${main(l)}</td><td class="x">${l.filter(a=>a.s[0]==='好').length}</td><td class="x">${l.filter(a=>a.ds).length}</td></tr>`).join('');
@@ -309,13 +310,13 @@ const lock=()=>{$('save').disabled=$('reset').disabled=!col};
 function open(k,draft){
   const a=A.find(x=>x.k===k);if(!a)return;cur=k;const i=list.findIndex(x=>x.k===k),m=base[gk(a)];
   $('prev').disabled=i<1;$('next').disabled=i<0||i>=list.length-1;
-  $('d-pic').innerHTML=(a.lock?'<i>这张图要登入 Google 才看得到</i>':`<img data-p="${esc(a.g||a.k)}|1000" data-w="1" referrerpolicy="no-referrer" alt="${esc(a.name)}">`)+`<p class="src"><a href="https://drive.google.com/file/d/${encodeURIComponent(a.g||a.k)}/view" target="_blank" rel="noopener">在 Google Drive 打开原图</a></p>`;
+  $('d-pic').innerHTML=(a.lock?'<i>封面要登入 Google 才看得到</i>':`<img data-p="${esc(a.g||a.k)}|1000" data-w="1" referrerpolicy="no-referrer" alt="${esc(a.name)}">`)+`<p class="src"><a href="https://drive.google.com/file/d/${encodeURIComponent(a.g||a.k)}/view" target="_blank" rel="noopener">在 Google Drive 打开${a.v?'封面':'原图'}</a>${/^\d+_\d+$/.test(a.fb||'')?`　<a href="https://www.facebook.com/${a.fb}" target="_blank" rel="noopener noreferrer">在 Facebook 看${a.v?'影片':'原帖'}</a>`:''}</p>`;
   const im=$('d-pic').querySelector('img');if(im)load(im);
   $('d-name').textContent=a.name;$('d-c').textContent=a.c+(a.ind?'，'+a.ind:'');
   const when=a.made?(a.done&&a.done!==a.made?`${day(a.made)} 开始做，${day(a.done)} 完成`:`${day(a.made)} 做`):'几时做：没有记录';
-  $('d-made').innerHTML=`<span class="meta">设计师</span><b>${esc(a.ds||(a.src==='ai'?'AI（没写人名）':NONE))}</b><span>${esc(when)}</span><p class="meta">${esc([SRC[a.src]&&'资料来源：'+(a.alt?SRC[a.src.slice(5)]||SRC.file:SRC[a.src])+(a.hand&&a.src!=='you'?'，日期是手动填的':''),a.alt&&'但 dashboard 填的是 '+a.alt,a.title&&'案件：'+a.title,a.mk&&'Marketer：'+a.mk].filter(Boolean).join('。'))}</p>`;
-  $('d-st').innerHTML=[['成绩',a.s[0]],['每个结果',cost(a)+per(a)],['同客户平均',m&&m!==Infinity?rm(m)+' / '+RT[a.rt]:'没得比'],['结果',a.buy.toLocaleString('en')+' '+RT[a.rt]],['花费',rm(a.spend)],['展示',a.impr.toLocaleString('en')],['CTR',a.ctr.toFixed(2)+'%'],['CTR 比同行',a.vs==null?'没有资料':(a.vs>0?'高 ':a.vs<0?'低 ':'')+Math.abs(a.vs)+'%'],['用在几个广告',a.ads+' 个'],['上架',day(a.date)],['跑了',a.days+' 天'],['类型',/Video/.test(a.type)?'AI 影片':a.v?'影片':/Post/.test(a.type)?'图片帖文':'图片']].map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('');
-  $('tags').hidden=!a.pair;for(const f of ED)$('e-'+f).value=(draft?draft[f]:f==='designer'?a.ds:a[f])??'';
+  $('d-made').innerHTML=`<span class="meta">${role(a)}</span><b>${esc(a.ds||(a.src==='ai'?'AI（没写人名）':NONE))}</b><span>${esc(when)}</span><p class="meta">${esc([SRC[a.src]&&'资料来源：'+(a.alt?SRC[a.src.slice(5)]||SRC.file:SRC[a.src])+(a.hand&&a.src!=='you'?'，日期是手动填的':''),a.alt&&'但 dashboard 填的是 '+a.alt,a.title&&'案件：'+a.title,a.mk&&'Marketer：'+a.mk].filter(Boolean).join('。'))}</p>`;
+  $('d-st').innerHTML=[['成绩',a.s[0]],...(a.fb&&a.v?[['Hook（看了 3 秒）',pct(a.hk)],['Hold（继续看）',pct(a.hd)]]:[]),['每个结果',cost(a)+per(a)],['同客户平均',m&&m!==Infinity?rm(m)+' / '+RT[a.rt]:'没得比'],['结果',a.buy.toLocaleString('en')+' '+RT[a.rt]],['花费',rm(a.spend)],['展示',a.impr.toLocaleString('en')],['CTR',a.ctr.toFixed(2)+'%'],['CTR 比同行',a.vs==null?'没有资料':(a.vs>0?'高 ':a.vs<0?'低 ':'')+Math.abs(a.vs)+'%'],['用在几个广告',a.ads+' 个'],['上架',day(a.date)],['跑了',a.days==null?'没有资料':a.days+' 天'],['类型',a.fb&&a.v?TY[a.type]||'影片':/Video/.test(a.type)?'AI 影片':a.v?'影片':/Post/.test(a.type)?'图片帖文':'图片']].map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('');
+  $('l-who').textContent=role(a);$('tags').hidden=!a.pair;for(const f of ED)$('e-'+f).value=(draft?draft[f]:f==='designer'?a.ds:a[f])??'';
   was=draft?'':JSON.stringify(val());$('msg').textContent=col?'':'现在连不上储存，改了不会保留。';lock();
   if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
 }
