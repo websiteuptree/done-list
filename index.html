@@ -978,8 +978,9 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
 .side-nav button.kpi-nav.done { border-color: transparent; }
 .side-nav button.kpi-nav.done svg { background: var(--glass-soft) !important; color: inherit !important; }
 .side-nav button.kpi-nav.done em { background: rgba(0,0,0,.08); color: #5F5C54; }
-#viewKpi { gap: 0; }
+#viewKpi, #viewLibrary { gap: 0; }
 .kpi-frame { display: block; width: 100%; height: calc(100vh - 40px); min-height: 560px; border: 0; background: transparent; }
+@media (min-width: 861px) { #libraryFrame { height: calc(100vh - 48px); margin-bottom: -48px; } }
 </style>
 
 <div id="tok" data-k="" hidden></div>
@@ -1003,11 +1004,11 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     <button type="button" role="tab" id="vStats" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>本月统计</span></button>
     <button type="button" role="tab" id="vList" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>本月明细</span></button>
     <button type="button" role="tab" id="vTeam" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>成员</span></button>
+    <button type="button" role="tab" id="vLibrary" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L6 20"/></svg><span>爆款素材库</span></button>
     <button type="button" role="tab" id="vProfile" aria-selected="false"><span class="avatar nav-av" id="navAvatar">?</span><span>My Profile</span></button>
     <button type="button" role="tab" id="vKpi" class="kpi-nav" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>KPI Review</span><em id="kpiBadge"></em></button>
   </nav>
   <button type="button" class="side-team" id="teamBtn" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span id="teamBtnText">用 Team 视角看</span></button>
-  <a class="side-link" id="libraryBtn" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L6 20"/></svg><span>爆款素材库</span></a>
   <a class="side-link" id="driveRootBtn" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7"/><path d="M10 14L21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg><span>Design Cases Drive</span></a>
 </aside>
   <button type="button" class="side-toggle" id="sideToggle" aria-label="收起侧边栏" title="收起侧边栏"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -1370,6 +1371,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     <div class="panel"><div class="sec-head"><h2>本月请假天数</h2><span class="hint">只算平日，不算全组假期</span></div><div class="bars" id="leaveBars"></div></div>
   </section>
 
+  <section id="viewLibrary" class="view" hidden aria-label="爆款素材库"><iframe id="libraryFrame" class="kpi-frame" title="爆款素材库"></iframe></section>
   <section id="viewKpi" class="view" hidden aria-label="KPI Review"><iframe id="kpiFrame" class="kpi-frame" title="KPI Review"></iframe></section>
 
   <section id="viewProfile" class="view" hidden aria-label="My Profile">
@@ -2980,7 +2982,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   });
 
   /* ---------- views ---------- */
-  const VIEWS = { daily: ["vDaily", "每日登记"], mine: ["vMine", "我的Case总数"], video: ["vVideo", "Video"], cost: ["vCost", "AI 成本排行"], profile: ["vProfile", "My Profile"], slot: ["vSlot", "Design Slot"], avail: ["vAvail", "AI Video 排期"], out: ["vOut", "Outsource"], calendar: ["vCal", "请假 / 假期"], stats: ["vStats", "本月统计"], list: ["vList", "本月明细"], team: ["vTeam", "成员"], kpi: ["vKpi", "KPI Review"] };
+  const VIEWS = { daily: ["vDaily", "每日登记"], mine: ["vMine", "我的Case总数"], video: ["vVideo", "Video"], cost: ["vCost", "AI 成本排行"], profile: ["vProfile", "My Profile"], slot: ["vSlot", "Design Slot"], avail: ["vAvail", "AI Video 排期"], out: ["vOut", "Outsource"], calendar: ["vCal", "请假 / 假期"], stats: ["vStats", "本月统计"], list: ["vList", "本月明细"], team: ["vTeam", "成员"], kpi: ["vKpi", "KPI Review"], library: ["vLibrary", "爆款素材库"] };
   /* ---------- KPI Review（页面是 /kpi/，资料走后台 action "kpi"，见 Kpi.gs） ---------- */
   function loadKpiStatus() {
     if (state.viewer || state.watch) return;
@@ -2997,6 +2999,12 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     const f = $("kpiFrame");
     if (!f.getAttribute("src")) f.setAttribute("src", "https://creativeteam.uptmarketing.com/kpi/?k=" + encodeURIComponent(TOKEN) + "&embed=1");
   }
+  /* ---------- 爆款素材库（页面是 /library/，资料走后台 action "library"，见 Library.gs） ---------- */
+  function canLibrary() { return !!state.library && canManage() && !state.viewer && !state.watch; }
+  function loadLibrary() {
+    const f = $("libraryFrame");
+    if (!f.getAttribute("src")) f.setAttribute("src", "https://creativeteam.uptmarketing.com/library/?k=" + encodeURIComponent(TOKEN) + "&embed=1");
+  }
   function setView(v, fromHash) {
     const prevView = state.view;
     if (state.viewer && v !== "out" && v !== "avail") v = "slot";
@@ -3006,6 +3014,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     if (state.watch && (!VIEWS[v] || v === "profile" || v === "mine")) v = "stats";   // read-only accounts land on 本月统计
     if (!VIEWS[v] || (v === "team" && !canManage()) || (v === "stats" && !canSee())) v = v === "stats" ? "list" : "daily";
     if (v === "kpi" && (!state.kpiShow || state.viewer || state.watch)) v = "daily";   // KPI Review: only people on the list (see Kpi.gs)
+    if (v === "library" && !canLibrary()) v = "daily";
     state.view = v;
     Object.keys(VIEWS).forEach((k) => $(VIEWS[k][0]).setAttribute("aria-selected", String(k === v)));
     $("viewDaily").hidden = v !== "daily";
@@ -3019,11 +3028,12 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     $("viewOut").hidden = v !== "out";
     $("viewAvail").hidden = v !== "avail";
     $("viewKpi").hidden = v !== "kpi";
-    { const band = document.querySelector("header.band"); if (band) band.hidden = v === "kpi"; }
+    $("viewLibrary").hidden = v !== "library";
+    { const band = document.querySelector("header.band"); if (band) band.hidden = v === "kpi" || v === "library"; }
     $("viewStats").hidden = !(v === "stats" || v === "list");
     $("paneStats").hidden = v !== "stats";
     $("paneList").hidden = v !== "list";
-    $("monthBar").hidden = v === "daily" || v === "team" || v === "slot" || v === "avail" || v === "out" || v === "profile" || v === "video" || v === "cost" || v === "kpi";
+    $("monthBar").hidden = v === "daily" || v === "team" || v === "slot" || v === "avail" || v === "out" || v === "profile" || v === "video" || v === "cost" || v === "kpi" || v === "library";
     if (v === "out") loadOut();
     if (v === "avail") loadAvail();
     if (v === "video") loadVideos();
@@ -3031,6 +3041,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
     if (v === "slot") loadSlots();
     if (v === "team") loadTeam();
     if (v === "kpi") loadKpi();
+    if (v === "library") loadLibrary();
     if (prevView === "kpi" && v !== "kpi") loadKpiStatus();   // they may have just submitted
     $("viewTitle").textContent = VIEWS[v][1];
     if (!fromHash) { try { history.replaceState(null, "", v === "daily" ? location.pathname + location.search : "#" + v); } catch (e) {} }
@@ -4125,12 +4136,13 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
   }
   function renderTeamMode() {
     $("teamBtn").hidden = !state.admin;
-    const lib = canManage() && safeUrl(state.libraryUrl); $("libraryBtn").hidden = !lib; if (lib) $("libraryBtn").href = lib;   // hidden in Team view too
     $("teamBtn").setAttribute("aria-pressed", String(state.preview));
     $("teamBtnText").textContent = state.preview ? "回到管理员视角" : "用 Team 视角看";
     $("teamBar").hidden = !(state.admin && state.preview);
     $("vTeam").hidden = !canManage() || state.viewer;
     $("vStats").hidden = !canSee() || state.viewer;
+    $("vLibrary").hidden = !canLibrary();
+    if (state.view === "library" && !canLibrary()) setView("daily");
     $("vOut").hidden = !(state.viewer || canSee());
     $("vAvail").hidden = !(state.viewer || state.watch);
     if (state.view === "out" && !state.viewer && !canSee()) setView("daily");
@@ -4200,7 +4212,7 @@ a.vchip:hover { background: #E8EAED; border-color: #D2D2D2; }
       renderTeamMode();
       const h = location.hash.slice(1); if (!h || h === "mine" || h === "profile") setView("stats");
     }
-    state.driveRoot = d.driveRoot || ""; state.drive = d.drive || {}; state.sheetUrl = d.sheetUrl || ""; state.libraryUrl = d.libraryUrl || "";
+    state.driveRoot = d.driveRoot || ""; state.drive = d.drive || {}; state.sheetUrl = d.sheetUrl || ""; state.library = !!d.library;
     const root = safeUrl(state.driveRoot); $("driveRootBtn").hidden = !root; if (root) $("driveRootBtn").href = root;
   }
   const ready = () => document.documentElement.classList.add("ready");
