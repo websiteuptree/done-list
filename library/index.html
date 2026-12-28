@@ -52,7 +52,7 @@ section>p{color:var(--mute);margin-top:6px;max-width:52em}
 .card:hover{box-shadow:0 14px 34px rgba(60,55,30,.13)}
 .card>span,.card>b{display:block;padding-inline:4px}
 .card>.pic,.pic{position:relative;display:grid;place-items:center;aspect-ratio:1;padding:0;background:#ECEBE6;border-radius:14px;overflow:hidden}
-.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}img:not([src]){visibility:hidden}.pic i{font-style:normal;font-size:13.5px;color:var(--mute);padding:16px;text-align:center}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}img:not([src]){visibility:hidden}.pic em{position:absolute;left:8px;bottom:8px;font-style:normal;font-size:12px;font-weight:700;line-height:1;color:#fff;background:rgba(43,43,43,.86);border-radius:999px;padding:6px 10px}.pic i{font-style:normal;font-size:13.5px;color:var(--mute);padding:16px;text-align:center}
 .hero b,.duo b{font-size:16px;font-weight:700;margin-top:10px}.hero span,.duo .card>span{font-size:13.5px;color:var(--mute)}
 .big{font-size:21px;font-weight:700;letter-spacing:-.01em;line-height:1.25;margin-top:10px}.big small{font-size:13px;font-weight:500;letter-spacing:0}
 .st{display:inline-block;font-size:12px;font-weight:700;letter-spacing:0;border-radius:999px;padding:2px 10px;vertical-align:3px;margin-left:2px;white-space:nowrap}.g{color:var(--ok);background:var(--ok-soft)}.b{color:var(--bad);background:var(--bad-soft)}.n{color:var(--mute);background:#EFEDE6}
@@ -119,6 +119,7 @@ body.wait main{display:none}.src{font-size:14px;margin:0;padding:10px;text-align
 </section>
 <section data-v="gallery">
   <h2>图库</h2>
+  <div class="row" id="kinds" role="group" aria-label="图片或影片"></div>
   <div class="tools">
     <label for="q">搜寻<input id="q" type="search" placeholder="广告名、客户、案件、备注"></label>
     <label for="f-c">客户<select id="f-c"></select></label>
@@ -211,7 +212,7 @@ const NONE='没有记录',PAGE=48;
 const rm=n=>'RM'+(n<10?n.toFixed(2):Math.round(n).toLocaleString('en')),sum=(a,k)=>a.reduce((s,x)=>s+x[k],0),cpa=a=>a.buy?a.spend/a.buy:Infinity,day=d=>!d?'':d.length<8?`${d.slice(0,4)} 年 ${+d.slice(5)} 月`:d.replace(/-/g,'/'),md=d=>d.length<8?+d.slice(5)+' 月':d.slice(5).replace('-','/');
 const cost=a=>a.buy?rm(cpa(a)):'0 '+RT[a.rt],per=a=>a.buy?' / '+RT[a.rt]:'';
 let META={},NO='',raw=[],A=[],Z=[],edits={},base={},avg=0,dim='topic',ser='',cur=null,col=null,busy=false,shown=PAGE,list=[],was='';
-const S={q:'',c:'',ds:'',st:'',made:'',date:'',ind:'',sort:'best',topic:'',hook:'',host:'',scene:'',base:''};
+const S={kind:'',q:'',c:'',ds:'',st:'',made:'',date:'',ind:'',sort:'best',topic:'',hook:'',host:'',scene:'',base:''};
 const group=(l,f)=>{const g={};for(const a of l)(g[typeof f==='string'?a[f]:f(a)]??=[]).push(a);return g};
 const gk=a=>a.c+'|'+a.rt;
 function stat(a){const m=base[gk(a)];
@@ -231,7 +232,7 @@ const url=(g,w,n)=>n?`https://drive.google.com/thumbnail?id=${encodeURIComponent
 const load=im=>{const[g,w]=im.dataset.p.split('|');let n=0;im.onerror=()=>{if(!n++)im.src=url(g,w,1);else im.replaceWith(Object.assign(document.createElement('i'),{textContent:'图片载入不到，请到 Google Drive 看原图。'}))};im.src=url(g,w)};
 const io=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);load(e.target)}}),{rootMargin:'500px'});
 const watch=()=>document.querySelectorAll('img[data-p]:not([src]):not([data-w])').forEach(i=>{i.dataset.w=1;io.observe(i)});
-const pic=a=>a.lock?'<span class="pic"><i>这张图要登入 Google 才看得到</i></span>':`<span class="pic"><img data-p="${esc(a.g||a.k)}|480" referrerpolicy="no-referrer" alt="${esc(a.c+'：'+a.name)}"></span>`;
+const pic=a=>a.lock?'<span class="pic"><i>这张图要登入 Google 才看得到</i></span>':`<span class="pic"><img data-p="${esc(a.g||a.k)}|480" referrerpolicy="no-referrer" alt="${esc(a.c+'：'+a.name)}">${a.v?'<em>影片</em>':''}</span>`;
 
 function head(){
   const n=A.filter(a=>a.ds).length,m=A.filter(a=>a.made).length,C=new Set(A.map(a=>a.c)).size;
@@ -253,7 +254,8 @@ function opts(){
 const card=a=>`<button class="card" data-k="${esc(a.k)}">${pic(a)}<span class="big">${cost(a)}<small>${per(a)}</small> <span class="st ${a.s[1]}">${a.s[0]}</span></span><span class="who ${a.ds?'':'n'}">${esc(a.ds||'设计师没有记录')}${a.made?'，'+md(a.made)+' 做':''}</span><span class="meta">${esc(a.c)}</span><span class="meta">${esc(a.name)}</span><span class="meta">${md(a.date)} 上架，花费 ${rm(a.spend)}</span></button>`;
 function grid(){
   const q=S.q.trim().toLowerCase(),tag=TG.filter(k=>S[k]);
-  list=A.filter(a=>(!S.c||a.c===S.c)&&(!S.ds||(a.ds||NONE)===S.ds)&&(!S.st||a.s[0]===S.st)&&(!S.made||(a.made?a.made.slice(0,7):NONE)===S.made)&&(!S.date||a.date.startsWith(S.date))&&(!S.ind||(a.ind||'没填行业')===S.ind)&&tag.every(k=>a[k]===S[k])&&(!ser||(a.pair&&a.name.startsWith(ser)))&&(!q||[a.name,a.c,a.ds,a.title,a.mk,a.note,...TG.map(k=>a[k])].join(' ').toLowerCase().includes(q)));
+  const kin=A.filter(a=>!a.v).length;$('kinds').innerHTML=[['','全部',A.length],['i','图片',kin],['v','影片',A.length-kin]].map(([k,t,n])=>`<button data-kind="${k}" aria-pressed="${k===S.kind}">${t} ${n}</button>`).join('');
+  list=A.filter(a=>(!S.kind||(S.kind==='v')===!!a.v)&&(!S.c||a.c===S.c)&&(!S.ds||(a.ds||NONE)===S.ds)&&(!S.st||a.s[0]===S.st)&&(!S.made||(a.made?a.made.slice(0,7):NONE)===S.made)&&(!S.date||a.date.startsWith(S.date))&&(!S.ind||(a.ind||'没填行业')===S.ind)&&tag.every(k=>a[k]===S[k])&&(!ser||(a.pair&&a.name.startsWith(ser)))&&(!q||[a.name,a.c,a.ds,a.title,a.mk,a.note,...TG.map(k=>a[k])].join(' ').toLowerCase().includes(q)));
   const rank={'好':0,'普通':1,'偏贵':2,'数据不足':3,'没得比':4},rel=a=>{const m=base[gk(a)];return m&&m!==Infinity?Math.min(99,cpa(a)/m):99},by={best:(a,b)=>rank[a.s[0]]-rank[b.s[0]]||rel(a)-rel(b),made:(a,b)=>(b.made||'').localeCompare(a.made||''),date:(a,b)=>b.date.localeCompare(a.date),spend:(a,b)=>b.spend-a.spend,ctr:(a,b)=>b.ctr-a.ctr}[S.sort];
   list.sort((a,b)=>by(a,b)||b.spend-a.spend||a.k.localeCompare(b.k));
   const ex=[...tag.map(k=>D[k]+'：'+S[k]),ser&&'系列：'+ser].filter(Boolean);
@@ -312,7 +314,7 @@ function open(k,draft){
   $('d-name').textContent=a.name;$('d-c').textContent=a.c+(a.ind?'，'+a.ind:'');
   const when=a.made?(a.done&&a.done!==a.made?`${day(a.made)} 开始做，${day(a.done)} 完成`:`${day(a.made)} 做`):'几时做：没有记录';
   $('d-made').innerHTML=`<span class="meta">设计师</span><b>${esc(a.ds||(a.src==='ai'?'AI（没写人名）':NONE))}</b><span>${esc(when)}</span><p class="meta">${esc([SRC[a.src]&&'资料来源：'+(a.alt?SRC[a.src.slice(5)]||SRC.file:SRC[a.src])+(a.hand&&a.src!=='you'?'，日期是手动填的':''),a.alt&&'但 dashboard 填的是 '+a.alt,a.title&&'案件：'+a.title,a.mk&&'Marketer：'+a.mk].filter(Boolean).join('。'))}</p>`;
-  $('d-st').innerHTML=[['成绩',a.s[0]],['每个结果',cost(a)+per(a)],['同客户平均',m&&m!==Infinity?rm(m)+' / '+RT[a.rt]:'没得比'],['结果',a.buy.toLocaleString('en')+' '+RT[a.rt]],['花费',rm(a.spend)],['展示',a.impr.toLocaleString('en')],['CTR',a.ctr.toFixed(2)+'%'],['CTR 比同行',a.vs==null?'没有资料':(a.vs>0?'高 ':a.vs<0?'低 ':'')+Math.abs(a.vs)+'%'],['用在几个广告',a.ads+' 个'],['上架',day(a.date)],['跑了',a.days+' 天'],['类型',/Video/.test(a.type)?'AI 影片':/Post/.test(a.type)?'图片帖文':'图片']].map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('');
+  $('d-st').innerHTML=[['成绩',a.s[0]],['每个结果',cost(a)+per(a)],['同客户平均',m&&m!==Infinity?rm(m)+' / '+RT[a.rt]:'没得比'],['结果',a.buy.toLocaleString('en')+' '+RT[a.rt]],['花费',rm(a.spend)],['展示',a.impr.toLocaleString('en')],['CTR',a.ctr.toFixed(2)+'%'],['CTR 比同行',a.vs==null?'没有资料':(a.vs>0?'高 ':a.vs<0?'低 ':'')+Math.abs(a.vs)+'%'],['用在几个广告',a.ads+' 个'],['上架',day(a.date)],['跑了',a.days+' 天'],['类型',/Video/.test(a.type)?'AI 影片':a.v?'影片':/Post/.test(a.type)?'图片帖文':'图片']].map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('');
   $('tags').hidden=!a.pair;for(const f of ED)$('e-'+f).value=(draft?draft[f]:f==='designer'?a.ds:a[f])??'';
   was=draft?'':JSON.stringify(val());$('msg').textContent=col?'':'现在连不上储存，改了不会保留。';lock();
   if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
@@ -339,6 +341,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.k){open(d.k)}
   else if(d.go){go(d.go)}
   else if('c'in d||'ds'in d){wipe();if('c'in d)S.c=d.c;else S.ds=d.ds;opts();grid();chart();go('gallery')}
+  else if('kind'in d){S.kind=d.kind;shown=PAGE;grid();$('kinds').querySelector(`[data-kind="${S.kind}"]`).focus()}
   else if('d'in d){dim=d.d;chart();$('dims').querySelector(`[data-d=${dim}]`).focus()}
   else if('s'in d){ser=d.s;chart();$('sers').querySelector(`[data-s="${ser}"]`).focus();grid()}
   else if('g'in d){const s=ser;wipe();ser=s;S.c=Z[0].c;S[dim]=d.g;opts();grid();go('gallery')}});
